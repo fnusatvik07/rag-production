@@ -1,9 +1,8 @@
-# Branch 10: Load Testing + QA Deployment (GCP)
+# Branch 10: Load Testing
 
 **Environment:** QA
 **Previous Branch:** `09-security-and-guardrails`
 **Next Branch:** `11-observability`
-**DEPLOY CHECKPOINT: Deploy QA to GCP Cloud Run**
 
 ---
 
@@ -11,174 +10,97 @@
 
 | File | What Changed |
 |------|-------------|
-| `tests/load/locustfile.py` | **NEW** - Locust load test scenarios (Python-based) |
-| `tests/load/k6_load_test.js` | **NEW** - k6 load test with SLA thresholds (JavaScript-based) |
+| `tests/load/locustfile.py` | New - Locust load test scenarios (health, read, chat, authenticated) |
+| `tests/load/k6_load_test.js` | New - k6 load test with SLA thresholds (smoke, load, stress) |
 | `Makefile` | Added `load-test`, `load-test-k6` targets |
-| `infra/gcp/main.tf` | **NEW** - Terraform for GCP Cloud Run + Artifact Registry + Secret Manager |
-| `infra/gcp/deploy.sh` | **NEW** - Quick 6-step GCP CLI deploy script |
-| `infra/gcp/teardown.sh` | **NEW** - Cloud Run + registry + secrets cleanup |
-| `pyproject.toml` | Added `locust` dependency |
+| `pyproject.toml` | Added locust dependency |
 
 ---
 
-## Commands to Run
+## Setup
 
 ```bash
-# 1. Switch to this branch
-git checkout 10-load-testing
+git checkout -- . 2>/dev/null; git clean -fd -- uv.lock 2>/dev/null; git checkout 10-load-testing
 uv sync
 
-# Kill any existing processes on the ports
 lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
 lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
 
-# 2. See what changed
-git diff 09-security-and-guardrails..10-load-testing --stat
+uv run uvicorn rag_pipeline.api:app --port 8000 --reload &
 ```
 
-### Start the frontend (separate terminal)
+---
+
+## Try It
+
+### 1. Run Locust with the web UI
 
 ```bash
-cd frontend
-npm install
-npm run dev
-# Open http://localhost:5173
-```
-
-### Run Locust load tests (Python-based, web UI)
-
-```bash
-# Start the app first
-uv run uvicorn rag_pipeline.api:app --port 8000 &
-
-# Run Locust with web UI
 uv run locust -f tests/load/locustfile.py --host http://localhost:8000
-# Open http://localhost:8089 in browser
-# Set: 10 users, 2 spawn rate, then click "Start swarming"
+```
 
-# Or run headless (CI-friendly)
+Open http://localhost:8089 in a browser. Set users to 10 and spawn rate to 2, then click Start. You will see live charts for requests per second, response times, and failure rates. The locustfile defines four user types - HealthCheckUser (baseline latency), ReaderUser (document listing), ChatUser (LLM-bound questions), and AuthenticatedUser (full login-to-chat workflow).
+
+### 2. Run Locust headless for CI-style output
+
+```bash
 uv run locust -f tests/load/locustfile.py \
   --host http://localhost:8000 \
   --headless -u 10 -r 2 -t 30s
 ```
 
-### Show the load test scenarios
+This runs 10 virtual users for 30 seconds and prints a summary table with min/max/median/p95 latencies and failure counts for each endpoint. No browser needed.
+
+### 3. Run k6 load tests with SLA thresholds
 
 ```bash
-cat tests/load/locustfile.py
-```
-
-Locust simulates real user behavior: browse documents, upload files, ask questions. Each "user" has wait times between actions, just like real users.
-
-### Run k6 load tests (JavaScript-based, SLA thresholds)
-
-```bash
-# Install k6 first
 brew install k6
-
-# Run with thresholds
 k6 run tests/load/k6_load_test.js
 ```
 
-```bash
-cat tests/load/k6_load_test.js
-```
+k6 runs three scenarios back-to-back - smoke (1 user, 30s), load (ramp to 10 users), and stress (ramp to 30 users). It checks built-in thresholds: health endpoint p95 under 500ms, chat p95 under 30s, chat error rate under 10%, overall HTTP failure rate under 15%. If any threshold fails, the exit code is non-zero - useful for CI gates.
 
-k6 lets you set SLA thresholds: "p95 latency must be under 500ms, error rate under 1%." If the test fails the threshold, CI fails. This is how you catch performance regressions.
+### 4. Compare Locust vs k6 results
 
-### Locust vs k6
+After running both, compare:
+- Locust gives you an interactive dashboard and is written in Python - good for exploring performance interactively
+- k6 gives you hard pass/fail SLA thresholds and is designed for CI pipelines - good for automated performance gates
 
-| Feature | Locust (Python) | k6 (JavaScript) |
-|---------|----------------|-----------------|
-| Language | Python | JavaScript |
-| Web UI | Built-in dashboard | CLI + Grafana |
-| Thresholds | Manual | Built-in SLA checks |
-| Best for | Exploratory testing | CI/CD gates |
-
-### Cleanup (before switching branches)
+### 5. Use the Makefile targets
 
 ```bash
-lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
-lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
+make load-test        # Runs Locust headless
+make load-test-k6     # Runs k6
 ```
 
 ---
 
-## DEPLOY QA TO GCP
+## Frontend
 
-The QA branches (06-10) are complete. Time to deploy to GCP Cloud Run.
-
-### Prerequisites
+In a separate terminal:
 
 ```bash
-# Install Google Cloud SDK
-brew install google-cloud-sdk
-
-# Login
-gcloud auth login
-
-# Create/select a project
-gcloud projects create documind-qa --name="DocuMind QA" 2>/dev/null
-gcloud config set project documind-qa
-# Or use existing: gcloud config set project THE_PROJECT_ID
-
-# Enable billing (required for Cloud Run)
-# Go to https://console.cloud.google.com/billing
-
-# Set env vars
-export GCP_PROJECT_ID="$(gcloud config get-value project)"
-export OPENAI_API_KEY="your-key-here"  # pragma: allowlist secret
-export MILVUS_URI="https://your-cluster.zilliz.com"
-export MILVUS_TOKEN="your-token-here"
+cd frontend
+npm install
+npm run dev
 ```
 
-### Deploy with the script
+Open http://localhost:5173.
+
+---
+
+## Cleanup
 
 ```bash
-chmod +x infra/gcp/deploy.sh
-./infra/gcp/deploy.sh
-```
-
-This runs 6 steps:
-1. Enables GCP APIs (Cloud Run, Artifact Registry, Cloud Build, Secret Manager)
-2. Creates Artifact Registry repository
-3. Builds container with Cloud Build (no local Docker needed)
-4. Creates secrets in Secret Manager
-5. Deploys to Cloud Run
-6. Gets the service URL
-
-Output:
-```
-============================================
-  Deployment Complete!
-============================================
-  Service URL:  https://documind-qa-abc123-uc.a.run.app
-  Health:       https://documind-qa-abc123-uc.a.run.app/api/health
-============================================
-```
-
-### Verify and run load tests against cloud
-
-```bash
-# Health check
-curl https://documind-qa-abc123-uc.a.run.app/api/health
-
-# Run load tests against the cloud deployment
-uv run locust -f tests/load/locustfile.py \
-  --host https://documind-qa-abc123-uc.a.run.app \
-  --headless -u 10 -r 2 -t 60s
-```
-
-### Cleanup
-
-```bash
-./infra/gcp/teardown.sh
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
+lsof -ti:8089 | xargs kill -9 2>/dev/null; echo "Locust stopped"
 ```
 
 ---
 
 ## Summary
 
-Load testing tells you your limits BEFORE users find them. Locust for exploratory testing with a nice UI, k6 for CI/CD with hard SLA thresholds. And now the QA environment is live on GCP Cloud Run - serverless, scales to zero when idle, costs nothing when no one is testing.
+This branch adds two load testing tools - Locust for interactive Python-based testing with a web dashboard, and k6 for CI-friendly JavaScript tests with built-in SLA thresholds. Running load tests before deploying reveals performance bottlenecks and latency budgets, especially for the LLM-bound chat endpoint.
 
-**Next:** `git checkout 11-observability` - Prometheus metrics, LLM cost tracking, prompt versioning.
+**Next:** `git checkout 11-observability` - Prometheus metrics, LLM cost tracking, request/response metrics.
