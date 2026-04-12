@@ -11,15 +11,15 @@
 
 | File | What Changed |
 |------|-------------|
-| `src/rag_pipeline/secrets.py` | **NEW** — Pluggable secrets backends: env, file, vault |
+| `src/rag_pipeline/secrets.py` | **NEW** - Pluggable secrets backends: env, file, vault |
 | `src/rag_pipeline/config.py` | Added `secrets_backend`, `secrets_file_path`, `vault_url`, `vault_token` settings |
-| `tests/unit/test_secrets.py` | **NEW** — Tests for all three backends |
+| `tests/unit/test_secrets.py` | **NEW** - Tests for all three backends |
 | `.env.example` | Added SECRETS_BACKEND, VAULT_URL, VAULT_TOKEN |
-| `infra/aws/main.tf` | **NEW** — Full AWS Terraform: VPC + ECS Fargate + ALB + ECR + Secrets Manager |
-| `infra/aws/deploy.sh` | **NEW** — AWS CLI deploy script |
-| `infra/aws/teardown.sh` | **NEW** — Terraform destroy wrapper |
-| `infra/aws/env/staging.tfvars` | **NEW** — Staging: 512 CPU, 1GB RAM, 1 task |
-| `infra/aws/env/prod.tfvars` | **NEW** — Prod: 1024 CPU, 2GB RAM, 2 tasks |
+| `infra/aws/main.tf` | **NEW** - Full AWS Terraform: VPC + ECS Fargate + ALB + ECR + Secrets Manager |
+| `infra/aws/deploy.sh` | **NEW** - AWS CLI deploy script |
+| `infra/aws/teardown.sh` | **NEW** - Terraform destroy wrapper |
+| `infra/aws/env/staging.tfvars` | **NEW** - Staging: 512 CPU, 1GB RAM, 1 task |
+| `infra/aws/env/prod.tfvars` | **NEW** - Prod: 1024 CPU, 2GB RAM, 2 tasks |
 
 ---
 
@@ -43,18 +43,18 @@ cat src/rag_pipeline/secrets.py
 ```python
 # Backend 1: Environment variables (default, good for dev/containers)
 SECRETS_BACKEND=env
-# Reads from os.environ — simplest, works everywhere
+# Reads from os.environ - simplest, works everywhere
 
 # Backend 2: File (good for dev, Docker secrets)
 SECRETS_BACKEND=file
 SECRETS_FILE_PATH=.env.secrets
-# Reads from a JSON or .env file — NOT committed to git
+# Reads from a JSON or .env file - NOT committed to git
 
 # Backend 3: HashiCorp Vault (production)
 SECRETS_BACKEND=vault
 VAULT_URL=https://vault.company.com
 VAULT_TOKEN=hvs.xxx  # pragma: allowlist secret
-# Reads from Vault API — encrypted, audited, rotatable
+# Reads from Vault API - encrypted, audited, rotatable
 ```
 
 ### Demo each backend
@@ -183,12 +183,12 @@ terraform destroy -var-file=env/staging.tfvars
 | **Docker** | `file` | Mount secrets as files (Docker secrets, K8s secrets) |
 | **Staging/Prod** | `vault` or cloud | Encrypted, audited, auto-rotatable, centralized |
 
-> "Secrets in `.env` is fine for dev. But in production, encryption at rest, audit logs, and the ability to rotate keys without redeploying are essential."
+Secrets in `.env` is fine for dev. But in production, encryption at rest, audit logs, and the ability to rotate keys without redeploying are essential.
 
 ---
 
-## Teaching Summary
+## Summary
 
-> "Secrets management is about layers. Dev uses env vars, staging uses cloud secret managers (AWS Secrets Manager), prod uses Vault with auto-rotation. The pluggable backend pattern means the same code works everywhere — just change `SECRETS_BACKEND`."
+Secrets management is about layers. Dev uses env vars, staging uses cloud secret managers (AWS Secrets Manager), prod uses Vault with auto-rotation. The pluggable backend pattern means the same code works everywhere - just change `SECRETS_BACKEND`.
 
-**Next:** `git checkout 14-cloud-deployment` — Terraform IaC, Render config, staging CD pipeline.
+**Next:** `git checkout 14-cloud-deployment` - Terraform IaC, Render config, staging CD pipeline.
