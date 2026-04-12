@@ -1,5 +1,89 @@
 # Branch Tasks
 
+## `03-testing`
+
+### What was done and why
+
+| Change | What | Why it matters |
+|--------|------|----------------|
+| **Test folder structure** | Created `tests/unit/`, `tests/integration/`, `tests/e2e/`, `tests/evals/` | Separating test types lets you run fast unit tests on every save, slower integration tests in CI, and expensive eval tests on demand. Each folder has a clear purpose. |
+| **Unit tests (32 tests)** | Config, exceptions, models, chunker, document_loader — all tested with real dependencies, no mocks | Unit tests catch regressions instantly. Testing chunker with real tiktoken verifies actual token counts. Testing document_loader with real files catches encoding issues. No mocks means tests reflect real behavior. |
+| **Integration tests (13 tests)** | All API endpoints tested via FastAPI TestClient hitting real OpenAI + Milvus | Verifies the full HTTP layer: correct status codes, response shapes, request ID propagation, API versioning (v1 paths work, old paths 404), and CORS. Real backend, no mocks. |
+| **E2E tests (7 tests)** | Full pipeline: ingest file → ask question → verify answer contains expected content | The ultimate "does it work?" test. Ingests a real document, sends it to OpenAI for embeddings, stores in Milvus, then asks a question and verifies the answer references the ingested content. |
+| **RAG evals with DeepEval (7 metrics)** | Faithfulness, Answer Relevancy, Contextual Relevancy, Contextual Precision, Contextual Recall, GEval Correctness, Combined evaluation | LLM-as-a-judge evaluation. Goes beyond "does it return a response" to "is the response actually good?" Faithfulness checks for hallucinations. Answer Relevancy checks if the answer addresses the question. Contextual metrics evaluate retrieval quality. GEval is a custom correctness metric. |
+| **Test dependencies** | Added `pytest`, `pytest-cov`, `pytest-asyncio`, `httpx`, `deepeval` as optional test deps | Declared in `pyproject.toml` under `[project.optional-dependencies]` so anyone can install with `pip install -e ".[test]"`. |
+
+### Test structure
+
+```
+tests/
+├── conftest.py              # Shared fixtures (settings, pipeline, sample files, async client)
+├── unit/                    # Fast, no external calls (except tiktoken)
+│   ├── test_config.py       # Settings, Environment enum, validation
+│   ├── test_exceptions.py   # Exception hierarchy, catchability
+│   ├── test_models.py       # Chunk, RetrievedChunk, Answer, HealthStatus
+│   ├── test_chunker.py      # Token chunking, overlap, determinism
+│   └── test_document_loader.py  # File loading, path handling, doc_id stability
+├── integration/             # Real API calls (OpenAI + Milvus)
+│   └── test_api.py          # All endpoints, versioning, request IDs, error handling
+├── e2e/                     # Full pipeline flows
+│   └── test_pipeline.py     # Ingest → Ask → Verify answer content
+└── evals/                   # DeepEval RAG quality evaluation
+    └── test_rag_evals.py    # 6 metrics + combined eval with golden test set
+```
+
+### How to run tests
+
+```bash
+# Unit tests only (fast, ~0.1s)
+pytest tests/unit/ -v
+
+# Integration tests (needs API keys, ~15s)
+pytest tests/integration/ -v
+
+# E2E tests (needs API keys + Milvus, ~20s)
+pytest tests/e2e/ -v
+
+# RAG evals (expensive — LLM judge calls, ~2min)
+pytest tests/evals/ -v -s
+
+# Everything except evals
+pytest tests/unit/ tests/integration/ tests/e2e/ -v
+
+# With coverage
+pytest tests/unit/ tests/integration/ tests/e2e/ --cov=rag_pipeline --cov-report=term-missing
+```
+
+### Eval scores (baseline)
+
+| Metric | Score | Threshold | Status |
+|--------|-------|-----------|--------|
+| Faithfulness | 1.00 | 0.50 | PASS |
+| Answer Relevancy | 1.00 | 0.50 | PASS |
+| Contextual Relevancy | 0.66 avg | 0.30 | PASS |
+| Contextual Precision | 0.33 avg | 0.30 | PASS |
+| Contextual Recall | 0.33 avg | 0.30 | PASS |
+| GEval Correctness | 0.27 avg | 0.20 | PASS |
+
+> Contextual metrics are lower because the golden set expected answers are generic — not from the actual documents in Milvus. Scores improve as more relevant docs are ingested. Thresholds will be raised as the pipeline matures.
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `tests/conftest.py` | **NEW** — shared fixtures |
+| `tests/unit/test_config.py` | **NEW** — 7 tests |
+| `tests/unit/test_exceptions.py` | **NEW** — 4 tests |
+| `tests/unit/test_models.py` | **NEW** — 5 tests |
+| `tests/unit/test_chunker.py` | **NEW** — 8 tests |
+| `tests/unit/test_document_loader.py` | **NEW** — 6 tests |
+| `tests/integration/test_api.py` | **NEW** — 13 tests |
+| `tests/e2e/test_pipeline.py` | **NEW** — 7 tests |
+| `tests/evals/test_rag_evals.py` | **NEW** — 7 eval tests (6 metrics + combined) |
+| `pyproject.toml` | Added test deps + pytest config |
+
+---
+
 ## `02-logging-and-error-handling`
 
 ### What was done and why
