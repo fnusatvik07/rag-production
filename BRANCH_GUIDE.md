@@ -27,6 +27,10 @@
 git checkout 08-auth
 uv sync
 
+# Kill any existing processes on the ports
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
+
 # 2. See what changed
 git diff 07-ci-cd..08-auth --stat
 
@@ -52,7 +56,7 @@ curl http://localhost:8000/api/v1/documents
 # 401 Unauthorized — "Not authenticated"
 
 # Use an API key:
-curl -H "X-API-Key: your-api-key" http://localhost:8000/api/v1/documents
+curl -H "X-API-Key: test-api-key" http://localhost:8000/api/v1/documents
 # 200 OK
 ```
 
@@ -69,7 +73,7 @@ curl -X POST http://localhost:8000/api/auth/token \
 curl -H "Authorization: Bearer eyJ..." http://localhost:8000/api/v1/documents
 # 200 OK
 
-# 3. Show what's INSIDE the token (decode at jwt.io)
+# 3. Show what is INSIDE the token (decode at jwt.io)
 # payload: {"sub": "admin", "role": "admin", "exp": 1234567890}
 ```
 
@@ -77,10 +81,20 @@ curl -H "Authorization: Bearer eyJ..." http://localhost:8000/api/v1/documents
 
 ```bash
 # Admin can do everything
-# Regular user cannot delete documents, cannot access admin endpoints
+# Regular user cannot delete documents or access admin endpoints
 
 # Show the role check in code:
 grep -n "role\|admin\|require_role" src/rag_pipeline/auth.py
+```
+
+### Start the Frontend
+
+```bash
+# Start the frontend (separate terminal)
+cd frontend
+npm install
+npm run dev
+# Open http://localhost:5173
 ```
 
 ### Run the auth tests
@@ -88,6 +102,14 @@ grep -n "role\|admin\|require_role" src/rag_pipeline/auth.py
 ```bash
 uv run pytest tests/unit/test_auth.py -v
 uv run pytest tests/integration/test_auth_api.py -v
+```
+
+### Cleanup
+
+```bash
+# Cleanup (before switching branches)
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 ```
 
 ---
