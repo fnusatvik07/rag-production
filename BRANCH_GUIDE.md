@@ -22,6 +22,10 @@
 ## Commands to Run
 
 ```bash
+# Kill any existing processes on the ports
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
+
 # 1. Switch to this branch
 git checkout 14-cloud-deployment
 
@@ -56,7 +60,7 @@ resource "aws_lb" "main"              # Load balancer
 resource "aws_ecs_service" "app"      # Running containers
 ```
 
-> "This is Infrastructure as Code. Every piece of cloud infrastructure is defined in code, version-controlled, reviewable. No clicking around in the AWS console."
+> "This is Infrastructure as Code. Every piece of cloud infrastructure is defined in code, version-controlled, and reviewable. No clicking around in the AWS console."
 
 ### Compare staging vs prod configs
 
@@ -78,7 +82,7 @@ diff infra/terraform/env/staging.tfvars infra/terraform/env/prod.tfvars
 cat .github/workflows/deploy-staging.yml
 ```
 
-> "Push to main → CI passes → automatically deploys to staging. No manual steps. This is Continuous Deployment."
+> "Push to main triggers CI, which then automatically deploys to staging. No manual steps. This is Continuous Deployment."
 
 ### Show Render as a simpler alternative
 
@@ -86,7 +90,25 @@ cat .github/workflows/deploy-staging.yml
 cat render.yaml
 ```
 
-> "Not every app needs ECS + Terraform. Render.com gives you Docker deployments in 30 seconds. Good for early-stage startups. We have BOTH options."
+> "Not every app needs ECS + Terraform. Render.com provides Docker deployments in 30 seconds. Good for early-stage startups. Both options are available here."
+
+### Start the Frontend
+
+```bash
+# Start the frontend (separate terminal)
+cd frontend
+npm install
+npm run dev
+# Open http://localhost:5173
+```
+
+### Cleanup
+
+```bash
+# Cleanup (before switching branches)
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
+```
 
 ---
 
@@ -96,7 +118,7 @@ cat render.yaml
 |---|---|
 | Click, click, click... | `terraform apply` |
 | "Who changed the security group?" | `git blame` |
-| Can't reproduce | `terraform apply` on new account = identical infra |
+| Cannot reproduce | `terraform apply` on new account = identical infra |
 | No review process | PR review for infra changes |
 | Drift over time | `terraform plan` detects drift |
 
@@ -104,6 +126,6 @@ cat render.yaml
 
 ## Teaching Summary
 
-> "Infrastructure as Code means your cloud resources are defined in code files, just like your application. You can review changes, roll back, and reproduce the entire infrastructure on a new account with one command. The staging CD pipeline means every merge to main automatically deploys."
+> "Infrastructure as Code means cloud resources are defined in code files, just like the application. Changes can be reviewed, rolled back, and the entire infrastructure reproduced on a new account with one command. The staging CD pipeline means every merge to main automatically deploys."
 
 **Next:** `git checkout 15-llm-fallback-and-retry` — Multi-provider LLM fallback with retry and circuit breaker.
