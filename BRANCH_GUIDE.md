@@ -10,9 +10,9 @@
 
 | File | What Changed |
 |------|-------------|
-| `Dockerfile` | **NEW** — Multi-stage build: Node frontend + Python backend |
-| `docker-compose.yml` | **NEW** — App + Milvus (standalone) for local dev |
-| `.dockerignore` | **NEW** — Excludes .env, .git, node_modules, __pycache__ |
+| `Dockerfile` | **NEW** - Multi-stage build: Node frontend + Python backend |
+| `docker-compose.yml` | **NEW** - App + Milvus (standalone) for local dev |
+| `.dockerignore` | **NEW** - Excludes .env, .git, node_modules, __pycache__ |
 | `Makefile` | Added `docker-build`, `docker-run`, `docker-up`, `docker-down` targets |
 
 ---
@@ -55,7 +55,7 @@ USER appuser                            # non-root for security
 CMD ["uv", "run", "uvicorn", "rag_pipeline.api:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
 
-> "Two stages: first build the React frontend, then copy the result into the Python image. Final image has no Node.js, no source code — just the compiled output. Smaller, faster, more secure."
+> "Two stages: first build the React frontend, then copy the result into the Python image. Final image has no Node.js, no source code - just the compiled output. Smaller, faster, more secure."
 
 ### Build and run
 
@@ -98,7 +98,7 @@ cat .dockerignore
 ### Key Docker concepts to teach
 
 ```bash
-# Show layer caching — deps do not reinstall if only code changes
+# Show layer caching - deps do not reinstall if only code changes
 docker build -t documind .   # first build: slow (installs everything)
 # Edit a Python file
 docker build -t documind .   # second build: fast (deps cached, only code layer rebuilds)
@@ -109,7 +109,7 @@ docker images | grep documind
 
 # Show non-root user
 docker run documind whoami
-# appuser (not root — security best practice)
+# appuser (not root - security best practice)
 ```
 
 ### Cleanup
@@ -122,8 +122,8 @@ lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 
 ---
 
-## Teaching Summary
+## Summary
 
-> "Docker = reproducible builds. Same image runs on your laptop, in CI, in staging, in production. No more 'works on my machine.' The multi-stage build keeps the image small, and the non-root user prevents container escape attacks."
+Docker = reproducible builds. Same image runs on your laptop, in CI, in staging, in production. No more 'works on my machine.' The multi-stage build keeps the image small, and the non-root user prevents container escape attacks.
 
-**Next:** `git checkout 07-ci-cd` — GitHub Actions CI pipeline.
+**Next:** `git checkout 07-ci-cd` - GitHub Actions CI pipeline.
