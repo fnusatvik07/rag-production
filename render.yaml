@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: documind-api
+    runtime: python
+    buildCommand: ./build.sh
+    startCommand: uvicorn rag_pipeline.api:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: MILVUS_URI
+        sync: false
+      - key: MILVUS_TOKEN
+        sync: false
+      - key: APP_ENV
+        value: dev
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+    healthCheckPath: /api/health

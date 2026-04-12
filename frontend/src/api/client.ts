@@ -1,6 +1,6 @@
 import type { DocumentMeta, DocumentInsights, Source } from "../types";
 
-const BASE = "/api";
+const BASE = "/api/v1";
 
 async function parseJsonSafe(res: Response): Promise<unknown> {
   try {
@@ -27,7 +27,7 @@ async function ensureOk<T>(res: Response, fallbackMessage: string): Promise<T> {
 
 export const api = {
   async health(): Promise<{ ok: boolean; details: Record<string, unknown> }> {
-    const res = await fetch(`${BASE}/health`);
+    const res = await fetch("/api/health");
     return ensureOk<{ ok: boolean; details: Record<string, unknown> }>(
       res,
       "Health check failed"

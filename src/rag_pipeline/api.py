@@ -8,13 +8,20 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import APIRouter, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from pypdf import PdfReader
 
 from rag_pipeline.config import Settings
+from rag_pipeline.exceptions import (
+    ConfigurationError,
+    DocumentNotFoundError,
+    IngestionError,
+    RAGPipelineError,
+    VectorStoreError,
+)
 from rag_pipeline.pipeline import RagPipeline
 
 # ---------------------------------------------------------------------------
@@ -30,6 +37,36 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ---------------------------------------------------------------------------
+# Exception handlers
+# ---------------------------------------------------------------------------
+
+
+@app.exception_handler(ConfigurationError)
+async def _handle_config_error(request: Request, exc: ConfigurationError) -> JSONResponse:
+    return JSONResponse(status_code=500, content={"detail": str(exc)})
+
+
+@app.exception_handler(DocumentNotFoundError)
+async def _handle_doc_not_found(request: Request, exc: DocumentNotFoundError) -> JSONResponse:
+    return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+
+@app.exception_handler(IngestionError)
+async def _handle_ingestion_error(request: Request, exc: IngestionError) -> JSONResponse:
+    return JSONResponse(status_code=500, content={"detail": str(exc)})
+
+
+@app.exception_handler(VectorStoreError)
+async def _handle_vectorstore_error(request: Request, exc: VectorStoreError) -> JSONResponse:
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+@app.exception_handler(RAGPipelineError)
+async def _handle_pipeline_error(request: Request, exc: RAGPipelineError) -> JSONResponse:
+    return JSONResponse(status_code=500, content={"detail": str(exc)})
+
 
 # ---------------------------------------------------------------------------
 # Paths
@@ -107,7 +144,7 @@ class SuggestionsRequest(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Endpoints
+# Health endpoint (unversioned — standard practice)
 # ---------------------------------------------------------------------------
 
 
@@ -121,12 +158,19 @@ def health():
         return {"ok": False, "details": {"error": str(exc)}}
 
 
-@app.get("/api/documents")
+# ---------------------------------------------------------------------------
+# Versioned API router — /api/v1
+# ---------------------------------------------------------------------------
+
+v1 = APIRouter(prefix="/api/v1")
+
+
+@v1.get("/documents")
 def list_documents():
     return _load_metadata()
 
 
-@app.post("/api/documents/upload")
+@v1.post("/documents/upload")
 async def upload_document(file: UploadFile = File(...)):
     ext = Path(file.filename or "").suffix.lower()
     if ext not in ALLOWED_EXTENSIONS:
@@ -188,7 +232,7 @@ async def upload_document(file: UploadFile = File(...)):
     return doc_meta
 
 
-@app.delete("/api/documents/{doc_id}")
+@v1.delete("/documents/{doc_id}")
 def delete_document(doc_id: str):
     meta = _load_metadata()
     meta["documents"] = [d for d in meta["documents"] if d["id"] != doc_id]
@@ -196,7 +240,7 @@ def delete_document(doc_id: str):
     return {"ok": True}
 
 
-@app.get("/api/documents/{doc_id}/file")
+@v1.get("/documents/{doc_id}/file")
 def get_document_file(doc_id: str):
     doc = _find_doc(doc_id)
     if not doc:
@@ -215,7 +259,7 @@ def get_document_file(doc_id: str):
     )
 
 
-@app.get("/api/documents/by-doc-id/{milvus_doc_id}/file")
+@v1.get("/documents/by-doc-id/{milvus_doc_id}/file")
 def get_document_file_by_milvus_doc_id(milvus_doc_id: str):
     doc = _find_doc_by_milvus_doc_id(milvus_doc_id)
     if not doc:
@@ -234,7 +278,7 @@ def get_document_file_by_milvus_doc_id(milvus_doc_id: str):
     )
 
 
-@app.post("/api/chat")
+@v1.post("/chat")
 def chat(req: ChatRequest):
     pipeline = _require_pipeline()
     scoped_doc_ids = req.doc_ids if req.doc_ids else None
@@ -256,7 +300,7 @@ def chat(req: ChatRequest):
     return {"answer": answer.answer, "sources": sources}
 
 
-@app.post("/api/suggestions")
+@v1.post("/suggestions")
 def suggestions(req: SuggestionsRequest):
     meta = _load_metadata()
     doc_names = [d["original_name"] for d in meta["documents"] if d["status"] == "ready"]
@@ -298,7 +342,7 @@ def suggestions(req: SuggestionsRequest):
     return {"suggestions": ["What are the key financial highlights?", "Summarize the main findings"]}
 
 
-@app.post("/api/documents/{doc_id}/insights")
+@v1.post("/documents/{doc_id}/insights")
 def document_insights(doc_id: str):
     doc = _find_doc(doc_id)
     if not doc:
@@ -353,6 +397,10 @@ def document_insights(doc_id: str):
         "key_topics": [],
         "stats": {"pages": doc["page_count"], "chunks": doc["chunk_count"]},
     }
+
+
+# Register the versioned router
+app.include_router(v1)
 
 
 # ---------------------------------------------------------------------------

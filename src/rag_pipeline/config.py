@@ -1,17 +1,28 @@
 from __future__ import annotations
 
-import os
-from dataclasses import dataclass
+from enum import Enum
 
-from dotenv import load_dotenv
-
-
-load_dotenv()
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-@dataclass(slots=True)
-class Settings:
-    openai_api_key: str
+class Environment(str, Enum):
+    dev = "dev"
+    qa = "qa"
+    staging = "staging"
+    prod = "prod"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_env: Environment = Environment.dev
+
+    openai_api_key: str = ""
     embedding_model: str = "text-embedding-ada-002"
     chat_model: str = "gpt-4o-mini"
 
@@ -24,20 +35,13 @@ class Settings:
     chunk_overlap_tokens: int = 80
     top_k: int = 5
 
+    @field_validator("milvus_token", mode="before")
     @classmethod
-    def from_env(cls) -> "Settings":
-        return cls(
-            openai_api_key=os.getenv("OPENAI_API_KEY", "").strip(),
-            embedding_model=os.getenv("OPENAI_EMBED_MODEL", "text-embedding-ada-002"),
-            chat_model=os.getenv("OPENAI_CHAT_MODEL", "gpt-4o-mini"),
-            milvus_uri=os.getenv("MILVUS_URI", "").strip(),
-            milvus_token=os.getenv("MILVUS_TOKEN", os.getenv("MILVUS_API_KEY", "")).strip(),
-            milvus_database=os.getenv("MILVUS_DATABASE", "default"),
-            milvus_collection=os.getenv("MILVUS_COLLECTION", "rag_chunks"),
-            chunk_size_tokens=int(os.getenv("CHUNK_SIZE_TOKENS", "500")),
-            chunk_overlap_tokens=int(os.getenv("CHUNK_OVERLAP_TOKENS", "80")),
-            top_k=int(os.getenv("TOP_K", "5")),
-        )
+    def _milvus_token_fallback(cls, v: str) -> str:
+        """Accept MILVUS_API_KEY as a fallback for MILVUS_TOKEN."""
+        import os
+
+        return v or os.getenv("MILVUS_API_KEY", "")
 
     def validate_basic(self) -> tuple[bool, list[str]]:
         errors: list[str] = []
@@ -50,3 +54,8 @@ class Settings:
         if self.chunk_overlap_tokens >= self.chunk_size_tokens:
             errors.append("CHUNK_OVERLAP_TOKENS must be less than CHUNK_SIZE_TOKENS")
         return len(errors) == 0, errors
+
+    @classmethod
+    def from_env(cls) -> Settings:
+        """Backward-compatible factory — just calls the constructor."""
+        return cls()
