@@ -28,6 +28,10 @@
 git checkout 12-monitoring
 uv sync
 
+# Kill any existing processes on the ports
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
+
 # 2. Show the tracing module
 cat src/rag_pipeline/tracing.py
 ```
@@ -56,11 +60,20 @@ curl -X POST http://localhost:8000/api/v1/chat \
 # Now go to https://smith.langchain.com and see the trace!
 ```
 
-### What you see in LangSmith
+### Start the frontend (separate terminal)
+
+```bash
+cd frontend
+npm install
+npm run dev
+# Open http://localhost:5173
+```
+
+### What appears in LangSmith
 
 > Show students the LangSmith dashboard:
 >
-> 1. **Full trace tree:** HTTP request → retrieval → embedding → LLM call → response
+> 1. **Full trace tree:** HTTP request -> retrieval -> embedding -> LLM call -> response
 > 2. **Exact prompts:** System prompt + user prompt sent to OpenAI
 > 3. **Token counts:** Input tokens, output tokens, total cost
 > 4. **Latency breakdown:** How long each step took
@@ -90,6 +103,13 @@ def ask(self, question):  # every call traced end-to-end
 
 ```bash
 uv run pytest tests/unit/test_tracing.py -v
+```
+
+### Cleanup (before switching branches)
+
+```bash
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 ```
 
 ---
