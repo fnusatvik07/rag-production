@@ -22,6 +22,11 @@
 ```bash
 # 1. Switch to this branch
 git checkout 06-docker
+uv sync
+
+# Kill any existing processes on the ports
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
 
 # 2. See what changed
 git diff 05-makefile..06-docker --stat
@@ -72,6 +77,16 @@ curl http://localhost:8000/api/health | python -m json.tool
 docker compose down
 ```
 
+### Start the Frontend
+
+```bash
+# Start the frontend (separate terminal)
+cd frontend
+npm install
+npm run dev
+# Open http://localhost:5173
+```
+
 ### Show the .dockerignore
 
 ```bash
@@ -83,7 +98,7 @@ cat .dockerignore
 ### Key Docker concepts to teach
 
 ```bash
-# Show layer caching — deps don't reinstall if code changes
+# Show layer caching — deps do not reinstall if only code changes
 docker build -t documind .   # first build: slow (installs everything)
 # Edit a Python file
 docker build -t documind .   # second build: fast (deps cached, only code layer rebuilds)
@@ -95,6 +110,14 @@ docker images | grep documind
 # Show non-root user
 docker run documind whoami
 # appuser (not root — security best practice)
+```
+
+### Cleanup
+
+```bash
+# Cleanup (before switching branches)
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 ```
 
 ---
