@@ -26,6 +26,10 @@
 git checkout 05-makefile
 uv sync
 
+# Kill any existing processes on the ports
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
+
 # 2. See what changed
 git diff 04-pre-commit-hooks..05-makefile --stat
 ```
@@ -39,7 +43,7 @@ cat Makefile
 ### Demo one-command workflows
 
 ```bash
-# Setup from scratch (new developer joins the team)
+# Setup from scratch (a new developer joins the team)
 make dev
 # Installs deps + pre-commit hooks. Done.
 
@@ -75,6 +79,24 @@ make help
 
 > "A new developer clones the repo, runs `make dev`, and they're ready to go. No wiki pages, no 'ask Sarah how to set things up.' One command."
 
+### Start the Frontend
+
+```bash
+# Start the frontend (separate terminal)
+cd frontend
+npm install
+npm run dev
+# Open http://localhost:5173
+```
+
+### Cleanup
+
+```bash
+# Cleanup (before switching branches)
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
+```
+
 ---
 
 ## DEPLOY DEV TO AZURE
@@ -90,11 +112,11 @@ brew install azure-cli
 # Login to Azure
 az login
 
-# Select your subscription
+# Select the target subscription
 az account list --output table
-az account set --subscription "<your-subscription-id>"
+az account set --subscription "<subscription-id>"
 
-# Set your API keys
+# Set the API keys
 export OPENAI_API_KEY="your-key-here"  # pragma: allowlist secret
 export MILVUS_URI="https://your-cluster.zilliz.com"
 export MILVUS_TOKEN="your-token-here"
@@ -164,9 +186,9 @@ az webapp log tail --name documind-dev --resource-group documind-dev-rg
 
 ## Why Azure App Service for DEV?
 
-| Feature | Why It's Good for DEV |
+| Feature | Why It Suits DEV |
 |---|---|
-| No Docker needed | Branch 05 doesn't have Dockerfile yet (comes in Branch 06) |
+| No Docker needed | Branch 05 does not have a Dockerfile yet (that comes in Branch 06) |
 | Auto-deploys from source | Just zip and push Python code |
 | B1 plan ~$13/month | Cheap, can delete after demo |
 | Built-in logging | `az webapp log tail` — instant visibility |
@@ -178,6 +200,6 @@ az webapp log tail --name documind-dev --resource-group documind-dev-rg
 
 > "A Makefile gives your team one-command workflows: `make dev` to set up, `make ci` to validate, `make run` to start. No tribal knowledge needed."
 >
-> "And look — we just deployed our DEV environment to Azure. Real URL, real HTTPS, real cloud. The app we've been building locally is now accessible to anyone on the internet."
+> "And look — the DEV environment is now deployed to Azure. Real URL, real HTTPS, real cloud. The app that was running locally is now accessible to anyone on the internet."
 
 **Next:** `git checkout 06-docker` — Multi-stage Dockerfile and docker-compose.
