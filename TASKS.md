@@ -1,5 +1,99 @@
 # Branch Tasks
 
+## `15-llm-fallback-and-retry`
+
+### What was done and why
+
+| Change | What | Why it matters |
+|--------|------|----------------|
+| **LLM provider abstraction** | `LLMProvider` ABC with `OpenAIProvider`, `AnthropicProvider`, `LocalFallbackProvider` | Decouples generation from any single LLM vendor. Swap providers via config — no code changes. Each provider returns a unified `LLMResponse` with text, tokens, latency, and provider name. |
+| **Retry with exponential backoff** | `retry_with_backoff()` retries transient errors (RateLimitError, APITimeoutError, InternalServerError) with jitter | LLM APIs are flaky — rate limits, timeouts, 5xx errors happen regularly. Exponential backoff prevents thundering herds. Jitter spreads retries across time. Non-transient errors (AuthenticationError) fail immediately. |
+| **Circuit breaker pattern** | `CircuitBreaker` with CLOSED → OPEN → HALF_OPEN state machine per provider | Prevents cascading failures. If OpenAI is down, stop sending requests (OPEN). After recovery timeout, allow one test request (HALF_OPEN). On success, resume normal traffic (CLOSED). Thread-safe with `threading.Lock`. |
+| **Fallback chain** | `FallbackChain` tries providers in order: OpenAI → Anthropic → local fallback | If primary provider fails after retries, try the next one. Each provider has its own circuit breaker. If all circuits are open, fails fast without making any calls. Local fallback returns a graceful degradation message. |
+| **Config additions** | `anthropic_api_key`, `anthropic_model`, `llm_fallback_enabled`, `llm_max_retries`, `llm_circuit_failure_threshold`, `llm_circuit_recovery_timeout` | All fallback behavior is configurable via env vars. Disable fallback entirely with `LLM_FALLBACK_ENABLED=false`. Tune retry and circuit breaker thresholds per environment. |
+| **Generator refactored** | `AnswerGenerator` now takes a `FallbackChain` instead of a raw OpenAI client | Generator is now provider-agnostic. The chain handles retries, circuit breaking, and fallback transparently. API endpoints (suggestions, insights) also use the chain. |
+| **48 new tests** | Circuit breaker (10), retry (8), providers (10), fallback chain (10), generator (6), + 4 existing integration | Every state transition tested. Retry backoff verified. Fallback ordering verified. All 211 tests pass (168 unit + 43 integration). |
+
+### Fallback flow
+
+```
+Request
+  │
+  ▼
+┌──────────────────────┐
+│ OpenAI (primary)     │──── Circuit OK? ──▶ Retry up to 3x ──▶ Success ──▶ Return
+│ gpt-4o-mini          │                                           │
+└──────────────────────┘                                      Fail after retries
+  │                                                                │
+  ▼                                                                ▼
+┌──────────────────────┐                                    Record failure
+│ Anthropic (fallback) │──── Circuit OK? ──▶ Retry up to 3x ──▶ Success ──▶ Return
+│ claude-sonnet-4-20250514     │                                           │
+└──────────────────────┘                                      Fail after retries
+  │                                                                │
+  ▼                                                                ▼
+┌──────────────────────┐
+│ Local Fallback       │──── Returns graceful degradation message
+│ (no external calls)  │
+└──────────────────────┘
+```
+
+### Circuit breaker states
+
+```
+         success
+    ┌──────────────┐
+    │              │
+    ▼              │
+ CLOSED ──failure──▶ (count failures)
+    │                    │
+    │              threshold reached
+    │                    │
+    │                    ▼
+    │                  OPEN ────────────▶ reject all requests
+    │                    │
+    │           recovery_timeout
+    │                    │
+    │                    ▼
+    └──success──── HALF_OPEN ──failure──▶ OPEN
+                  (allow 1 test request)
+```
+
+### How to configure
+
+```bash
+# Enable Anthropic fallback (add to .env)
+ANTHROPIC_API_KEY=sk-ant-...
+LLM_FALLBACK_ENABLED=true
+
+# Tune retry behavior
+LLM_MAX_RETRIES=3               # retries per provider
+LLM_CIRCUIT_FAILURE_THRESHOLD=5 # failures before circuit opens
+LLM_CIRCUIT_RECOVERY_TIMEOUT=60 # seconds before testing recovery
+```
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `src/rag_pipeline/llm/__init__.py` | **NEW** — Package init with public exports |
+| `src/rag_pipeline/llm/provider.py` | **NEW** — LLMProvider ABC, OpenAI/Anthropic/LocalFallback implementations |
+| `src/rag_pipeline/llm/retry.py` | **NEW** — Exponential backoff retry with jitter |
+| `src/rag_pipeline/llm/circuit_breaker.py` | **NEW** — Thread-safe circuit breaker |
+| `src/rag_pipeline/llm/fallback.py` | **NEW** — FallbackChain orchestrator |
+| `src/rag_pipeline/generation/generator.py` | Refactored to use FallbackChain instead of raw OpenAI client |
+| `src/rag_pipeline/pipeline.py` | Builds provider chain from settings, passes to AnswerGenerator |
+| `src/rag_pipeline/config.py` | Added fallback config (anthropic key, retry, circuit breaker settings) |
+| `src/rag_pipeline/api.py` | Updated suggestions/insights endpoints to use chain instead of `.client` |
+| `pyproject.toml` | Added `anthropic>=0.40.0` dependency |
+| `tests/unit/test_circuit_breaker.py` | **NEW** — 10 tests |
+| `tests/unit/test_retry.py` | **NEW** — 8 tests |
+| `tests/unit/test_provider.py` | **NEW** — 10 tests |
+| `tests/unit/test_fallback.py` | **NEW** — 10 tests |
+| `tests/unit/test_generator.py` | **NEW** — 6 tests |
+
+---
+
 ## `14-cloud-deployment`
 
 ### What was done and why
