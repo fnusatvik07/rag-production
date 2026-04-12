@@ -26,99 +26,29 @@
 
 ---
 
-## Commands to Run
+## Setup
 
 ```bash
-# Kill any existing processes on the ports
-lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
-lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
-
-# 1. Switch to this branch
-git checkout 15-llm-fallback-and-retry
+git checkout -- . 2>/dev/null; git clean -fd -- uv.lock 2>/dev/null; git checkout 15-llm-fallback-and-retry
 uv sync
 
-# 2. Show the new LLM module structure
-tree src/rag_pipeline/llm/ -I __pycache__
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
 ```
 
-```
-src/rag_pipeline/llm/
-├── __init__.py
-├── provider.py          <- ABC + OpenAI/Anthropic/Local implementations
-├── retry.py             <- Exponential backoff with jitter
-├── circuit_breaker.py   <- CLOSED/OPEN/HALF_OPEN state machine
-└── fallback.py          <- Orchestrates providers with retry + breakers
-```
+---
 
-### Explain the fallback chain
+## Try It
+
+### 1. Look at the LLM module structure
 
 ```bash
-cat src/rag_pipeline/llm/fallback.py
+find src/rag_pipeline/llm/ -name "*.py" | sort
 ```
 
-```
-Request
-  -> Try OpenAI (primary)
-    -> Success? Return response
-    -> RateLimitError? Retry 3x with backoff
-    -> Still failing? Record failure in circuit breaker
-  -> Try Anthropic (fallback)
-    -> Success? Return response (logged as fallback)
-    -> Circuit open? Skip this provider entirely
-  -> Try LocalFallback (last resort)
-    -> Returns: "Currently unable to process complex queries. Please try again."
-    -> Never fails, no external calls
-```
+Four files: `provider.py` (ABC + OpenAI/Anthropic/Local implementations), `retry.py` (exponential backoff with jitter), `circuit_breaker.py` (CLOSED/OPEN/HALF_OPEN state machine), and `fallback.py` (orchestrates providers with retry + breakers).
 
-### Demonstrate the circuit breaker
-
-```bash
-cat src/rag_pipeline/llm/circuit_breaker.py
-```
-
-```python
-# States:
-# CLOSED  -> normal operation, requests pass through
-# OPEN    -> provider is down, skip it entirely (fast-fail)
-# HALF_OPEN -> after recovery_timeout, try ONE request to test
-#             if it succeeds -> back to CLOSED
-#             if it fails -> back to OPEN
-
-# Configurable:
-# failure_threshold = 5   (5 failures -> OPEN)
-# recovery_timeout = 60   (try again after 60 seconds)
-```
-
-Without a circuit breaker, if OpenAI is down, every request waits for a timeout. With it, after 5 failures the system skips OpenAI entirely and goes straight to Anthropic. Fast fail.
-
-### Demonstrate retry with backoff
-
-```bash
-cat src/rag_pipeline/llm/retry.py
-```
-
-```python
-# Retry logic:
-# Attempt 1: immediate
-# Attempt 2: wait 1s + jitter
-# Attempt 3: wait 2s + jitter
-# Attempt 4: wait 4s + jitter (capped at max_delay)
-# Give up -> let fallback chain try next provider
-```
-
-Exponential backoff with jitter. The jitter prevents thundering herd - if 1000 clients all retry at the same time, the retries themselves would make things worse.
-
-### Start the Frontend
-
-```bash
-# Start the frontend (separate terminal)
-cd frontend
-npm install
-npm run dev
-# Open http://localhost:5173
-```
-
-### Run the tests (48 new tests!)
+### 2. Run the full resilience test suite
 
 ```bash
 uv run pytest tests/unit/test_provider.py tests/unit/test_retry.py \
@@ -126,29 +56,105 @@ uv run pytest tests/unit/test_provider.py tests/unit/test_retry.py \
   tests/unit/test_generator.py -v
 ```
 
-### Cleanup
+44 tests pass. They cover provider abstraction, retry behavior on transient errors, circuit breaker state transitions, and the fallback chain trying providers in order.
+
+### 3. Start the server and send a normal request
 
 ```bash
-# Cleanup (before switching branches)
+uv run uvicorn rag_pipeline.api:app --port 8000 --reload
+```
+
+In another terminal:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "What is this document about?"}'
+```
+
+The response comes from OpenAI (the primary provider). Check the server logs - you will see `provider=openai`.
+
+### 4. Simulate OpenAI failure - watch it fall back to Anthropic
+
+Stop the server, then restart with a broken OpenAI key but a valid Anthropic key:
+
+```bash
+OPENAI_API_KEY=sk-broken-key \
+ANTHROPIC_API_KEY=your-anthropic-key-here \
+LLM_FALLBACK_ENABLED=true \
+  uv run uvicorn rag_pipeline.api:app --port 8000 --reload
+```
+
+Send the same request:
+
+```bash
+curl -X POST http://localhost:8000/api/v1/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "What is this document about?"}'
+```
+
+The server logs will show `provider_failed provider=openai` followed by `fallback_provider_used provider=anthropic`. The response still comes through - from Anthropic instead of OpenAI. The user never sees the failure.
+
+### 5. Simulate all providers failing - graceful degradation
+
+```bash
+OPENAI_API_KEY=sk-broken-key \
+ANTHROPIC_API_KEY=sk-broken-key \
+LLM_FALLBACK_ENABLED=true \
+  uv run uvicorn rag_pipeline.api:app --port 8000 --reload
+```
+
+```bash
+curl -X POST http://localhost:8000/api/v1/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "What is this document about?"}'
+```
+
+After OpenAI and Anthropic both fail, the `LocalFallbackProvider` kicks in and returns a polite message: "I'm currently unable to generate an AI response because all LLM providers are temporarily unavailable." The app stays alive instead of returning a 500.
+
+### 6. Observe the circuit breaker in action
+
+The circuit breaker tracks consecutive failures per provider. After 5 failures (configurable via `LLM_CIRCUIT_FAILURE_THRESHOLD`), the circuit opens and the provider is skipped entirely - no more timeout waits. After `LLM_CIRCUIT_RECOVERY_TIMEOUT` seconds (default 60), the breaker enters HALF_OPEN state and allows one test request through. If it succeeds, the circuit closes and normal traffic resumes.
+
+Run the circuit breaker tests to see the state transitions:
+
+```bash
+uv run pytest tests/unit/test_circuit_breaker.py -v
+```
+
+### 7. Observe retry with exponential backoff
+
+The retry module retries transient errors (RateLimitError, APITimeoutError, InternalServerError) with increasing delays: 1s, 2s, 4s (plus random jitter). The jitter prevents thundering herd - if 1000 clients all retry at the same time, the retries would amplify the problem.
+
+```bash
+uv run pytest tests/unit/test_retry.py -v
+```
+
+---
+
+## Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173 - the chat works as before. The fallback chain is invisible to the frontend. If OpenAI is down, the frontend still gets a response - just from a different provider.
+
+---
+
+## Cleanup
+
+```bash
 lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
 lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 ```
 
 ---
 
-## Resilience Patterns Explained
-
-| Pattern | Problem It Solves | How |
-|---------|------------------|-----|
-| **Retry + Backoff** | Transient failures (rate limits, timeouts) | Wait and try again, with increasing delays |
-| **Circuit Breaker** | Provider outages | Stop calling dead provider, fast-fail to fallback |
-| **Fallback Chain** | Total provider failure | Try next provider in priority order |
-| **Local Fallback** | All external providers down | Return degraded response, app stays alive |
-
----
-
 ## Summary
 
-LLMs go down. OpenAI has outages, rate limits, and timeouts. An app should not crash when that happens. Retry handles transient errors. Circuit breaker handles outages. Fallback chain provides a Plan B (Anthropic) and Plan C (graceful degradation). The user gets a slightly worse experience instead of an error page.
+LLMs go down. OpenAI has outages, rate limits, and timeouts. This branch adds a three-layer defense: retry with exponential backoff for transient errors, a circuit breaker that fast-fails to avoid waiting on dead providers, and a fallback chain that tries Anthropic when OpenAI is down and returns a graceful degradation message when everything fails.
 
-**Next:** `git checkout 16-production-hardening` - SSE streaming, semantic cache, async queue, prod deploy.
+**Next:** `git checkout -- . 2>/dev/null; git clean -fd -- uv.lock 2>/dev/null; git checkout 16-production-hardening`
