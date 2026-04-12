@@ -402,29 +402,6 @@ def document_insights(doc_id: str):
 # Register the versioned router
 app.include_router(v1)
 
-# ---------------------------------------------------------------------------
-# Serve frontend static files (deployed environments only)
-# In local dev, Vite serves the frontend on :5173 and proxies /api to here.
-# On Render (or any deployed env), there's no Vite — FastAPI serves the
-# built React app from frontend/dist/.
-# ---------------------------------------------------------------------------
-
-FRONTEND_DIR = PROJECT_ROOT / "frontend" / "dist"
-
-if FRONTEND_DIR.exists():
-    from fastapi.staticfiles import StaticFiles
-
-    # Serve JS/CSS/assets at /assets
-    app.mount("/assets", StaticFiles(directory=FRONTEND_DIR / "assets"), name="assets")
-
-    # Catch-all: serve index.html for any non-API route (React client-side routing)
-    @app.get("/{full_path:path}")
-    async def serve_spa(full_path: str):
-        file_path = FRONTEND_DIR / full_path
-        if file_path.is_file():
-            return FileResponse(file_path)
-        return FileResponse(FRONTEND_DIR / "index.html")
-
 
 # ---------------------------------------------------------------------------
 # Entrypoint
