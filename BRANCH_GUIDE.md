@@ -11,7 +11,7 @@
 | File | What Changed |
 |------|-------------|
 | `src/rag_pipeline/config.py` | Replaced `dataclass` + `os.getenv()` with `pydantic-settings BaseSettings` + `Environment` enum |
-| `src/rag_pipeline/exceptions.py` | **NEW** — Custom exception hierarchy |
+| `src/rag_pipeline/exceptions.py` | **NEW** - Custom exception hierarchy |
 | `src/rag_pipeline/api.py` | Added API versioning (`/api/v1/`), `APIRouter`, error handlers |
 | `frontend/src/api/client.ts` | Updated to use `/api/v1/` prefix |
 | `pyproject.toml` | Added `pydantic-settings` dependency |
@@ -52,7 +52,7 @@ npm run dev
 # Open http://localhost:5173
 ```
 
-### Show the NEW config to students
+### Show the NEW config to users
 
 ```bash
 cat src/rag_pipeline/config.py
@@ -63,7 +63,7 @@ Key things to point out:
 ```python
 # BEFORE (Branch 00): raw os.getenv, plain dataclass
 @dataclass(slots=True)
-class Settings:
+session Settings:
     openai_api_key: str
     chunk_size_tokens: int = 500
     @classmethod
@@ -71,7 +71,7 @@ class Settings:
         return cls(openai_api_key=os.getenv("OPENAI_API_KEY", "").strip(), ...)
 
 # AFTER (Branch 01): pydantic-settings, auto env parsing
-class Settings(BaseSettings):
+session Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     app_env: Environment = Environment.dev    # <-- NEW: environment concept
     openai_api_key: str = ""                  # auto-reads OPENAI_API_KEY from env
@@ -81,18 +81,18 @@ class Settings(BaseSettings):
 ### Show the Environment enum
 
 ```bash
-grep -A5 "class Environment" src/rag_pipeline/config.py
+grep -A5 "session Environment" src/rag_pipeline/config.py
 ```
 
 ```python
-class Environment(str, Enum):
+session Environment(str, Enum):
     dev = "dev"
     qa = "qa"
     staging = "staging"
     prod = "prod"
 ```
 
-> "Now the app KNOWS what environment it's in. Behavior can change based on this — logging format, auth enforcement, debug mode."
+> "Now the app KNOWS what environment it's in. Behavior can change based on this - logging format, auth enforcement, debug mode."
 
 ### Show the custom exceptions
 
@@ -101,11 +101,11 @@ cat src/rag_pipeline/exceptions.py
 ```
 
 ```python
-class RAGPipelineError(Exception):       # Base — catch-all for pipeline errors
-class ConfigurationError(RAGPipelineError):  # Missing API keys, bad config
-class DocumentNotFoundError(RAGPipelineError):  # Document lookup failures
-class IngestionError(RAGPipelineError):     # File processing failures
-class VectorStoreError(RAGPipelineError):   # Milvus connection issues
+session RAGPipelineError(Exception):       # Base - catch-all for pipeline errors
+session ConfigurationError(RAGPipelineError):  # Missing API keys, bad config
+session DocumentNotFoundError(RAGPipelineError):  # Document lookup failures
+session IngestionError(RAGPipelineError):     # File processing failures
+session VectorStoreError(RAGPipelineError):   # Milvus connection issues
 ```
 
 > "No more generic `Exception` or `HTTPException` everywhere. Each error type has a clear meaning, and the API can return the right HTTP status code for each."
@@ -124,7 +124,7 @@ v1 = APIRouter(prefix="/api/v1")
 @v1.get("/documents")     # was: @app.get("/documents")
 ```
 
-> "All endpoints now live under `/api/v1/`. When breaking changes are needed later, add `/api/v2/` alongside — existing clients keep working."
+> "All endpoints now live under `/api/v1/`. When breaking changes are needed later, add `/api/v2/` alongside - existing clients keep working."
 
 ### Start the app and verify
 
@@ -160,9 +160,9 @@ lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 |---|---|
 | Raw `os.getenv()` with manual type casting | `pydantic-settings` auto-reads env vars, auto-casts types |
 | No environment concept | `Environment` enum: dev/qa/staging/prod |
-| `load_dotenv()` at import time | `SettingsConfigDict(env_file=".env")` — controlled, configurable |
-| Generic exceptions only | Custom hierarchy: `RAGPipelineError` → specific subtypes |
-| No API versioning | `APIRouter(prefix="/api/v1")` — future-proof API |
+| `load_dotenv()` at import time | `SettingsConfigDict(env_file=".env")` - controlled, configurable |
+| Generic exceptions only | Custom hierarchy: `RAGPipelineError` -> specific subtypes |
+| No API versioning | `APIRouter(prefix="/api/v1")` - future-proof API |
 | `int(os.getenv("X", "500"))` crashes silently | Pydantic validates types automatically at startup |
 
 ---
@@ -177,8 +177,8 @@ lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 
 ---
 
-## Teaching Summary
+## Summary
 
-> "The first step toward production: externalize and validate the config. Never hardcode, never trust raw environment variables. Pydantic-settings provides type safety, environment awareness, and fail-fast validation for free."
+The first step toward production: externalize and validate the config. Never hardcode, never trust raw environment variables. Pydantic-settings provides type safety, environment awareness, and fail-fast validation for free.
 
-**Next:** `git checkout 02-logging-and-error-handling` — Adds structured JSON logging, request IDs, and correlation.
+**Next:** `git checkout 02-logging-and-error-handling` - Adds structured JSON logging, request IDs, and correlation.
