@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 import structlog
@@ -9,6 +10,12 @@ from rag_pipeline.embedding.openai_embedder import OpenAIEmbedder
 from rag_pipeline.generation.generator import AnswerGenerator
 from rag_pipeline.ingestion.chunker import TokenChunker
 from rag_pipeline.ingestion.document_loader import load_documents
+from rag_pipeline.metrics import (
+    CHAT_QUESTIONS_TOTAL,
+    CHUNKS_CREATED,
+    DOCUMENTS_INGESTED,
+    RETRIEVAL_LATENCY,
+)
 from rag_pipeline.models import Answer, HealthStatus
 from rag_pipeline.retrieval.retriever import Retriever
 from rag_pipeline.vectorstore.milvus_store import MilvusStore
@@ -56,6 +63,8 @@ class RagPipeline:
         logger.info("ingest_embedding", chunks=len(chunks))
         embeddings = self.embedder.embed_texts([c.text for c in chunks])
         count = self.store.upsert(chunks, embeddings)
+        DOCUMENTS_INGESTED.inc()
+        CHUNKS_CREATED.inc(count)
         logger.info("ingest_complete", path=str(path), chunks=count)
         return count
 
@@ -63,7 +72,10 @@ class RagPipeline:
         self.store.connect()
         self.store.ensure_collection()
 
+        CHAT_QUESTIONS_TOTAL.inc()
+        start = time.perf_counter()
         retrieved = self.retriever.retrieve(question, doc_ids=doc_ids)
+        RETRIEVAL_LATENCY.observe(time.perf_counter() - start)
         logger.info("retrieval_done", retrieved=len(retrieved))
         return self.generator.generate(question, retrieved)
 

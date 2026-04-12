@@ -1,5 +1,66 @@
 # Branch Tasks
 
+## `11-observability`
+
+### What was done and why
+
+| Change | What | Why it matters |
+|--------|------|----------------|
+| **Prometheus metrics module** | Dedicated `metrics.py` with custom CollectorRegistry — HTTP, LLM, RAG, and prompt version metrics | Prometheus is the industry standard for monitoring. Custom registry avoids collisions in tests. Metrics answer: "how many requests?", "how fast?", "how much does the LLM cost?", "is the pipeline healthy?" |
+| **HTTP request metrics** | Counter (method/path/status) + Histogram (latency with 11 buckets from 10ms to 60s) | Track request rates, error rates, and latency percentiles per endpoint. Histograms give p50/p95/p99 — essential for SLOs. Wired into RequestIdMiddleware so every request is automatically measured. |
+| **LLM call metrics** | Counter (requests by model/operation), Histogram (latency), Counter (tokens by type), Counter (cost in USD) | LLM calls are the most expensive operation. Track: how many calls, how slow, how many tokens, how much $$$. Labels split by model and operation (embedding vs chat) — see exactly where money goes. |
+| **LLM cost estimation** | Pricing table for OpenAI models (ada-002, gpt-4o-mini, gpt-4o, gpt-4, gpt-3.5-turbo) with per-1K-token rates | Approximate cost tracking without needing billing API. Tracks `llm_cost_dollars_total` counter — set up alerts when cost/hour exceeds budget. Falls back to default pricing for unknown models. |
+| **RAG pipeline metrics** | Counters for documents ingested, chunks created, chat questions. Histograms for retrieval and generation latency. | Track pipeline throughput and identify bottlenecks: is retrieval slow (Milvus issue)? Is generation slow (LLM issue)? How many questions per day? |
+| **Prompt versioning** | Info metric `rag_prompt_version_info` with version string and template hash | When you change the system prompt, the version changes in metrics. Compare RAG quality before/after prompt changes. Correlate prompt versions with evaluation scores over time. |
+| **`/metrics` endpoint** | Unversioned, no auth — standard Prometheus scrape target | Prometheus server scrapes `/metrics` every 15s. No auth because it's internal traffic (behind firewall). Standard `text/plain; version=0.0.4` format. |
+| **Instrumented embedder + generator** | `record_llm_usage()` called after every OpenAI API call with model, latency, tokens | Every embedding and chat completion call is measured. Tokens and cost are recorded from the API response's `usage` field — real numbers, not estimates. |
+| **24 new tests** | 17 unit (registry, counters, histograms, cost estimation, prompt version) + 7 integration (endpoint, format, content) | Every metric type tested. Cost estimation tested for known/unknown models. Integration tests verify the endpoint returns valid Prometheus format. |
+
+### Metrics exposed
+
+| Metric | Type | Labels | Purpose |
+|--------|------|--------|---------|
+| `http_requests_total` | Counter | method, path, status | Request rate, error rate per endpoint |
+| `http_request_duration_seconds` | Histogram | method, path | Latency percentiles per endpoint |
+| `llm_requests_total` | Counter | model, operation | LLM call count by model |
+| `llm_request_duration_seconds` | Histogram | model, operation | LLM latency by model |
+| `llm_tokens_total` | Counter | model, operation, token_type | Token usage (prompt/completion) |
+| `llm_cost_dollars_total` | Counter | model, operation | Estimated cost in USD |
+| `rag_documents_ingested_total` | Counter | — | Documents ingested |
+| `rag_chunks_created_total` | Counter | — | Chunks created |
+| `rag_chat_questions_total` | Counter | — | Questions asked |
+| `rag_retrieval_duration_seconds` | Histogram | — | Vector retrieval latency |
+| `rag_generation_duration_seconds` | Histogram | — | LLM generation latency |
+| `rag_prompt_version_info` | Info | version, template_hash | Current prompt template version |
+
+### How to use
+
+```bash
+# View metrics
+curl http://localhost:8000/metrics
+
+# Example output:
+# http_requests_total{method="POST",path="/api/v1/chat",status="200"} 42.0
+# llm_cost_dollars_total{model="gpt-4o-mini",operation="chat"} 0.0285
+# rag_prompt_version_info{template_hash="...",version="v1.0"} 1.0
+```
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `src/rag_pipeline/metrics.py` | **NEW** — Prometheus metrics definitions, cost estimation, `record_llm_usage()` |
+| `src/rag_pipeline/api.py` | Added `/metrics` endpoint, imported REGISTRY |
+| `src/rag_pipeline/middleware.py` | Wired HTTP_REQUEST_COUNT + HTTP_REQUEST_LATENCY into request cycle |
+| `src/rag_pipeline/pipeline.py` | Added RAG-level metrics (ingest, retrieval, chat questions) |
+| `src/rag_pipeline/embedding/openai_embedder.py` | Instrumented with `record_llm_usage()` for embedding calls |
+| `src/rag_pipeline/generation/generator.py` | Instrumented with `record_llm_usage()` + GENERATION_LATENCY for chat calls |
+| `pyproject.toml` | Added `prometheus-client>=0.25` dependency |
+| `tests/unit/test_metrics.py` | **NEW** — 17 unit tests |
+| `tests/integration/test_metrics_api.py` | **NEW** — 7 integration tests |
+
+---
+
 ## `10-load-testing`
 
 ### What was done and why

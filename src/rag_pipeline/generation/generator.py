@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import time
+
 from openai import OpenAI
 
+from rag_pipeline.metrics import GENERATION_LATENCY, record_llm_usage
 from rag_pipeline.models import Answer, RetrievedChunk
 
 SYSTEM_PROMPT = """You are a RAG assistant. Answer only from provided context. If context is insufficient, say so.
@@ -22,6 +25,7 @@ class AnswerGenerator:
             "Return a direct answer. Then add a 'Sources' section with bullet points."
         )
 
+        start = time.perf_counter()
         response = self.client.chat.completions.create(
             model=self.model,
             messages=[
@@ -29,6 +33,17 @@ class AnswerGenerator:
                 {"role": "user", "content": user_prompt},
             ],
             temperature=0.1,
+        )
+        latency = time.perf_counter() - start
+        GENERATION_LATENCY.observe(latency)
+
+        usage = response.usage
+        record_llm_usage(
+            model=self.model,
+            operation="chat",
+            latency_seconds=latency,
+            prompt_tokens=usage.prompt_tokens if usage else 0,
+            completion_tokens=usage.completion_tokens if usage else 0,
         )
 
         text = response.choices[0].message.content or "No answer generated."

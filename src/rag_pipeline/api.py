@@ -11,8 +11,9 @@ from typing import Any
 import structlog
 from fastapi import APIRouter, Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.security import HTTPAuthorizationCredentials
+from prometheus_client import generate_latest
 from pydantic import BaseModel
 from pypdf import PdfReader
 from slowapi import Limiter
@@ -41,6 +42,7 @@ from rag_pipeline.exceptions import (
 )
 from rag_pipeline.guardrails import check_prompt_injection, redact_pii, sanitize_input
 from rag_pipeline.logging_config import setup_logging
+from rag_pipeline.metrics import REGISTRY
 from rag_pipeline.middleware import RequestIdMiddleware
 from rag_pipeline.pipeline import RagPipeline
 
@@ -238,7 +240,7 @@ async def _optional_user(request: Request) -> TokenData | None:
 
 
 # ---------------------------------------------------------------------------
-# Health endpoint (unversioned — standard practice, no auth)
+# Health + metrics endpoints (unversioned — standard practice, no auth)
 # ---------------------------------------------------------------------------
 
 
@@ -250,6 +252,13 @@ def health():
         return {"ok": status.ok, "details": status.details}
     except Exception as exc:
         return {"ok": False, "details": {"error": str(exc)}}
+
+
+@app.get("/metrics")
+def metrics():
+    """Prometheus metrics endpoint — scraped by Prometheus server."""
+    data: bytes = generate_latest(REGISTRY)
+    return PlainTextResponse(content=data.decode("utf-8"), media_type="text/plain; version=0.0.4")
 
 
 # ---------------------------------------------------------------------------

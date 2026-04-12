@@ -10,6 +10,8 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.requests import Request
 from starlette.responses import Response
 
+from rag_pipeline.metrics import HTTP_REQUEST_COUNT, HTTP_REQUEST_LATENCY
+
 logger = structlog.stdlib.get_logger("rag_pipeline.middleware")
 
 
@@ -44,7 +46,15 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
             logger.exception("request_failed")
             raise
 
-        duration_ms = round((time.perf_counter() - start) * 1000, 1)
+        duration_s = time.perf_counter() - start
+        duration_ms = round(duration_s * 1000, 1)
+
+        # Prometheus metrics
+        path = request.url.path
+        HTTP_REQUEST_COUNT.labels(
+            method=request.method, path=path, status=response.status_code
+        ).inc()
+        HTTP_REQUEST_LATENCY.labels(method=request.method, path=path).observe(duration_s)
 
         logger.info(
             "request_completed",
