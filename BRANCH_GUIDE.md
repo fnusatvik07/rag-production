@@ -20,6 +20,11 @@
 ```bash
 # 1. Switch to this branch
 git checkout 07-ci-cd
+uv sync
+
+# Kill any existing processes on the ports
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
 
 # 2. See the CI workflow
 cat .github/workflows/ci.yml
@@ -50,13 +55,23 @@ make ci
 docker build -t documind .
 ```
 
+### Start the Frontend
+
+```bash
+# Start the frontend (separate terminal)
+cd frontend
+npm install
+npm run dev
+# Open http://localhost:5173
+```
+
 ### Show the evals workflow (separate)
 
 ```bash
 cat .github/workflows/evals.yml
 ```
 
-> "RAG evals are expensive ($0.50+ per run) and slow. They run on a separate manual trigger, not on every push. You run evals when you change the prompt, the retrieval logic, or the chunking strategy."
+> "RAG evals are expensive ($0.50+ per run) and slow. They run on a separate manual trigger, not on every push. Run evals when changing the prompt, the retrieval logic, or the chunking strategy."
 
 ### Key CI concepts to teach
 
@@ -74,10 +89,18 @@ grep -A5 "trivy" .github/workflows/ci.yml
 # Scans the Docker image for CVEs
 ```
 
+### Cleanup
+
+```bash
+# Cleanup (before switching branches)
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
+```
+
 ---
 
 ## Teaching Summary
 
-> "CI automates the gatekeeping. No human should have to remember to run linters, tests, and security scans. Push your code, CI runs everything, and blocks the merge if anything fails. Evals run separately because they're expensive — you don't need them on every commit."
+> "CI automates the gatekeeping. No human should have to remember to run linters, tests, and security scans. Push the code, CI runs everything, and blocks the merge if anything fails. Evals run separately because they're expensive — they are not needed on every commit."
 
 **Next:** `git checkout 08-auth` — JWT authentication, API keys, and role-based access.
