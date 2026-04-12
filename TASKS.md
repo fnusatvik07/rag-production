@@ -1,5 +1,67 @@
 # Branch Tasks
 
+## `12-monitoring`
+
+### What was done and why
+
+| Change | What | Why it matters |
+|--------|------|----------------|
+| **LangSmith tracing integration** | OpenAI clients wrapped with `langsmith.wrappers.wrap_openai()` when tracing enabled | Every LLM call (embeddings + chat) is automatically traced in LangSmith. See full request/response, tokens, latency, and cost — no manual instrumentation needed. LangSmith is purpose-built for LLM observability. |
+| **`@traceable` decorator on pipeline** | `rag_ingest` and `rag_ask` methods decorated with `@traceable(run_type="chain")` | Creates parent traces in LangSmith that group all sub-calls (embedding → retrieval → generation) into a single trace. See the full RAG pipeline as a chain with nested steps. |
+| **`configure_tracing()` at startup** | Bridges pydantic Settings to LangSmith's env vars (`LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, etc.) | LangSmith reads config from env vars. Our function sets them from the centralized Settings object at app startup. No manual env var management needed — just set `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` in `.env`. |
+| **Conditional activation** | Tracing only enabled when both `LANGSMITH_TRACING=true` AND `LANGSMITH_API_KEY` is set | Zero overhead when disabled (default). No LangSmith calls, no latency impact. Enable per-environment: off in dev, on in staging/prod. |
+| **LangSmith config in Settings** | `langsmith_tracing`, `langsmith_api_key`, `langsmith_endpoint`, `langsmith_project` | All config in one place. Pydantic validates types. `.env.example` documents the variables. Change project or endpoint without code changes. |
+| **5 new tests** | Test tracing enable/disable, env var bridging, config field existence | Verify: disabled when flag=false, disabled when no API key, enabled when both set, correct env vars written. |
+
+### What you get in LangSmith
+
+```
+LangSmith Dashboard (https://smith.langchain.com)
+├── rag_ask [chain]
+│   ├── embeddings.create [embedding]  ← query embedding
+│   │   └── tokens: 12, latency: 0.3s
+│   ├── vector retrieval              ← Milvus search
+│   └── chat.completions.create [llm] ← answer generation
+│       ├── prompt_tokens: 850
+│       ├── completion_tokens: 200
+│       ├── latency: 2.1s
+│       └── cost: $0.0003
+├── rag_ingest [chain]
+│   ├── embeddings.create [embedding] ← chunk embeddings (batch)
+│   │   └── tokens: 5000, latency: 1.2s
+│   └── vector upsert                ← Milvus write
+```
+
+### How to enable
+
+```bash
+# Add to .env
+LANGSMITH_TRACING=true
+LANGSMITH_API_KEY=lsv2_pt_your-key-here
+LANGSMITH_PROJECT=documind-rag
+
+# Start the app — tracing is automatic
+make run
+
+# View traces at https://smith.langchain.com
+```
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `src/rag_pipeline/tracing.py` | **NEW** — `configure_tracing()` bridges Settings → LangSmith env vars |
+| `src/rag_pipeline/config.py` | Added `langsmith_tracing`, `langsmith_api_key`, `langsmith_endpoint`, `langsmith_project` |
+| `src/rag_pipeline/api.py` | Calls `configure_tracing(settings)` at startup |
+| `src/rag_pipeline/pipeline.py` | Added `@traceable` decorators to `ingest()` and `ask()` |
+| `src/rag_pipeline/embedding/openai_embedder.py` | Wraps OpenAI client with `wrap_openai()` when tracing enabled |
+| `src/rag_pipeline/generation/generator.py` | Wraps OpenAI client with `wrap_openai()` when tracing enabled |
+| `.env.example` | Added LangSmith configuration section |
+| `pyproject.toml` | Added `langchain`, `langchain-openai`, `langsmith` dependencies |
+| `tests/unit/test_tracing.py` | **NEW** — 5 unit tests for tracing config |
+
+---
+
 ## `11-observability`
 
 ### What was done and why

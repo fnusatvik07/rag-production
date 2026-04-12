@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import os
 import time
 
+from langsmith import wrappers
 from openai import OpenAI
 
 from rag_pipeline.metrics import record_llm_usage
@@ -9,7 +11,10 @@ from rag_pipeline.metrics import record_llm_usage
 
 class OpenAIEmbedder:
     def __init__(self, api_key: str, model: str = "text-embedding-ada-002") -> None:
-        self.client = OpenAI(api_key=api_key)
+        client = OpenAI(api_key=api_key)
+        if os.environ.get("LANGSMITH_TRACING", "").lower() == "true":
+            client = wrappers.wrap_openai(client)
+        self.client = client
         self.model = model
 
     def embed_texts(self, texts: list[str]) -> list[list[float]]:

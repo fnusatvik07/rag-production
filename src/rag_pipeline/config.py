@@ -47,6 +47,12 @@ class Settings(BaseSettings):
     rate_limit_chat: str = "20/minute"
     rate_limit_upload: str = "10/minute"
 
+    # LangSmith tracing
+    langsmith_tracing: bool = False
+    langsmith_api_key: str = ""
+    langsmith_endpoint: str = "https://api.smith.langchain.com"
+    langsmith_project: str = "documind-rag"
+
     @field_validator("milvus_token", mode="before")
     @classmethod
     def _milvus_token_fallback(cls, v: str) -> str:

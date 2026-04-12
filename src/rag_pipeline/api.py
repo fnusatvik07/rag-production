@@ -45,6 +45,7 @@ from rag_pipeline.logging_config import setup_logging
 from rag_pipeline.metrics import REGISTRY
 from rag_pipeline.middleware import RequestIdMiddleware
 from rag_pipeline.pipeline import RagPipeline
+from rag_pipeline.tracing import configure_tracing
 
 # ---------------------------------------------------------------------------
 # App + logging
@@ -52,6 +53,7 @@ from rag_pipeline.pipeline import RagPipeline
 
 settings = Settings.from_env()
 setup_logging(settings.app_env)
+configure_tracing(settings)
 
 logger = structlog.stdlib.get_logger("rag_pipeline.api")
 

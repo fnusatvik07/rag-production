@@ -4,6 +4,7 @@ import time
 from pathlib import Path
 
 import structlog
+from langsmith import traceable
 
 from rag_pipeline.config import Settings
 from rag_pipeline.embedding.openai_embedder import OpenAIEmbedder
@@ -49,6 +50,7 @@ class RagPipeline:
             )
         return self.chunker
 
+    @traceable(name="rag_ingest", run_type="chain")
     def ingest(self, path: str | Path) -> int:
         self.store.connect()
         self.store.ensure_collection()
@@ -68,6 +70,7 @@ class RagPipeline:
         logger.info("ingest_complete", path=str(path), chunks=count)
         return count
 
+    @traceable(name="rag_ask", run_type="chain")
     def ask(self, question: str, doc_ids: list[str] | None = None) -> Answer:
         self.store.connect()
         self.store.ensure_collection()

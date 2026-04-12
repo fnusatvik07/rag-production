@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import os
 import time
 
+from langsmith import wrappers
 from openai import OpenAI
 
 from rag_pipeline.metrics import GENERATION_LATENCY, record_llm_usage
@@ -13,7 +15,11 @@ Always include concise source references in your answer body using format [sourc
 
 class AnswerGenerator:
     def __init__(self, api_key: str, model: str = "gpt-4o-mini") -> None:
-        self.client = OpenAI(api_key=api_key)
+        client = OpenAI(api_key=api_key)
+        # Wrap with LangSmith tracing if enabled
+        if os.environ.get("LANGSMITH_TRACING", "").lower() == "true":
+            client = wrappers.wrap_openai(client)
+        self.client = client
         self.model = model
 
     def generate(self, question: str, retrieved_chunks: list[RetrievedChunk]) -> Answer:
