@@ -10,10 +10,10 @@
 
 | File | What Changed |
 |------|-------------|
-| `.pre-commit-config.yaml` | **NEW** — 6 hooks: black, ruff, mypy, bandit, detect-secrets, file hygiene |
-| `.secrets.baseline` | **NEW** — Known secrets baseline (so detect-secrets doesn't flag existing ones) |
+| `.pre-commit-config.yaml` | **NEW** - 6 hooks: black, ruff, mypy, bandit, detect-secrets, file hygiene |
+| `.secrets.baseline` | **NEW** - Known secrets baseline (so detect-secrets doesn't flag existing ones) |
 | `pyproject.toml` | Added dev dependencies: black, ruff, mypy, bandit, detect-secrets, pre-commit |
-| `uv.lock` | **NEW** — Locked dependency file |
+| `uv.lock` | **NEW** - Locked dependency file |
 | Various source files | Auto-formatted by black/ruff (spacing, imports, trailing whitespace) |
 
 ---
@@ -55,11 +55,11 @@ npm run dev
 # Install hooks (runs automatically on every git commit)
 uv run pre-commit install
 
-# Run ALL hooks on all files (demo this in class)
+# Run ALL hooks on all files (demo this in session)
 uv run pre-commit run --all-files
 ```
 
-Students see each hook running:
+Users see each hook running:
 ```
 black...............................................................Passed
 ruff................................................................Passed
@@ -75,25 +75,25 @@ check for added large files.........................................Passed
 ### Demonstrate each hook failing
 
 ```bash
-# 1. BLACK — auto-formats code
+# 1. BLACK - auto-formats code
 echo 'x=1;y=2;z=x+y' > /tmp/ugly.py
 uv run black /tmp/ugly.py --diff
 # Shows: x = 1\ny = 2\nz = x + y
 
-# 2. RUFF — catches lint errors + sorts imports
+# 2. RUFF - catches lint errors + sorts imports
 # Try adding an unused import and committing
 
-# 3. MYPY — catches type errors
+# 3. MYPY - catches type errors
 echo 'def add(a: int, b: int) -> int: return a + "hello"' > /tmp/bad_types.py
 uv run mypy /tmp/bad_types.py
 # error: Unsupported operand types for + ("int" and "str")
 
-# 4. BANDIT — catches security issues
+# 4. BANDIT - catches security issues
 echo 'import subprocess; subprocess.call(input())' > /tmp/unsafe.py
 uv run bandit /tmp/unsafe.py
 # B602: subprocess call with shell=True (security risk)
 
-# 5. DETECT-SECRETS — catches leaked credentials
+# 5. DETECT-SECRETS - catches leaked credentials
 echo 'API_KEY = "sk-1234567890abcdef"' > /tmp/leaked.py  # pragma: allowlist secret
 uv run detect-secrets scan /tmp/leaked.py
 # Detects the hardcoded secret
@@ -139,8 +139,8 @@ lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 
 ---
 
-## Teaching Summary
+## Summary
 
-> "Pre-commit hooks automate code quality. Every commit runs black (formatting), ruff (linting), mypy (types), bandit (security), and detect-secrets (credentials). Bad code is physically blocked from entering the repo. This is 'shift left' — catching problems at the earliest possible moment."
+Pre-commit hooks automate code quality. Every commit runs black (formatting), ruff (linting), mypy (types), bandit (security), and detect-secrets (credentials). Bad code is physically blocked from entering the repo. This is 'shift left' - catching problems at the earliest possible moment.
 
-**Next:** `git checkout 05-makefile` — One-command setup, test, lint, and CI simulation.
+**Next:** `git checkout 05-makefile` - One-command setup, test, lint, and CI simulation.
