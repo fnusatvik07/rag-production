@@ -10,15 +10,15 @@
 
 | File | What Changed |
 |------|-------------|
-| `tests/conftest.py` | **NEW** — Shared fixtures (FastAPI test client, mock pipeline, temp files) |
-| `tests/unit/test_config.py` | **NEW** — Settings validation, env parsing, defaults |
-| `tests/unit/test_chunker.py` | **NEW** — Token chunking logic, overlap, edge cases |
-| `tests/unit/test_document_loader.py` | **NEW** — PDF/TXT/MD loading |
-| `tests/unit/test_exceptions.py` | **NEW** — Exception hierarchy verification |
-| `tests/unit/test_models.py` | **NEW** — Pydantic model serialization |
-| `tests/integration/test_api.py` | **NEW** — API endpoint tests with real HTTP calls |
-| `tests/e2e/test_pipeline.py` | **NEW** — Full pipeline test (needs API keys) |
-| `tests/evals/test_rag_evals.py` | **NEW** — RAG quality evaluation with DeepEval (LLM judge) |
+| `tests/conftest.py` | **NEW** - Shared fixtures (FastAPI test client, mock pipeline, temp files) |
+| `tests/unit/test_config.py` | **NEW** - Settings validation, env parsing, defaults |
+| `tests/unit/test_chunker.py` | **NEW** - Token chunking logic, overlap, edge cases |
+| `tests/unit/test_document_loader.py` | **NEW** - PDF/TXT/MD loading |
+| `tests/unit/test_exceptions.py` | **NEW** - Exception hierarchy verification |
+| `tests/unit/test_models.py` | **NEW** - Pydantic model serialization |
+| `tests/integration/test_api.py` | **NEW** - API endpoint tests with real HTTP calls |
+| `tests/e2e/test_pipeline.py` | **NEW** - Full pipeline test (needs API keys) |
+| `tests/evals/test_rag_evals.py` | **NEW** - RAG quality evaluation with DeepEval (LLM judge) |
 | `pyproject.toml` | Added test dependencies: pytest, pytest-cov, httpx, deepeval |
 
 ---
@@ -74,17 +74,17 @@ npm run dev
 ### Run the tests
 
 ```bash
-# Unit tests — fast, no API keys needed (demo these first)
+# Unit tests - fast, no API keys needed (demo these first)
 uv run pytest tests/unit/ -v
 # 32 passed in 0.09s
 
-# Integration tests — needs OPENAI_API_KEY
+# Integration tests - needs OPENAI_API_KEY
 uv run pytest tests/integration/ -v
 
-# E2E tests — needs OPENAI_API_KEY + MILVUS_URI + MILVUS_TOKEN
+# E2E tests - needs OPENAI_API_KEY + MILVUS_URI + MILVUS_TOKEN
 uv run pytest tests/e2e/ -v
 
-# RAG evaluations — expensive, uses LLM as judge
+# RAG evaluations - expensive, uses LLM as judge
 uv run pytest tests/evals/ -v -s
 
 # All together with coverage
@@ -100,7 +100,7 @@ echo "Integration: $(uv run pytest tests/integration/ -q --tb=no 2>&1 | tail -1)
 echo "E2E:         $(uv run pytest tests/e2e/ -q --tb=no 2>&1 | tail -1)"
 ```
 
-> "Unit tests are fast and free — run them on every save. Integration tests need API keys. E2E tests are slow and expensive. This is the test pyramid: many unit, fewer integration, even fewer e2e."
+> "Unit tests are fast and free - run them on every save. Integration tests need API keys. E2E tests are slow and expensive. This is the test pyramid: many unit, fewer integration, even fewer e2e."
 
 ### Show the shared fixtures
 
@@ -113,14 +113,14 @@ Key things to point out:
 ```python
 @pytest.fixture
 def client():
-    """FastAPI test client — no real server needed."""
+    """FastAPI test client - no real server needed."""
     return TestClient(app)
 
 @pytest.fixture
 def mock_pipeline(monkeypatch):
     """Mock the pipeline so tests don't need real API keys."""
     # Integration tests use REAL APIs
-    # Unit tests use mocks — fast, free, deterministic
+    # Unit tests use mocks - fast, free, deterministic
 ```
 
 ### Show a unit test
@@ -137,7 +137,7 @@ cat tests/unit/test_config.py
 cat tests/evals/test_rag_evals.py
 ```
 
-> "Regular apps just test input → output. RAG apps need to evaluate QUALITY: Is the answer relevant? Does it use the context? Is it faithful to the sources? DeepEval with an LLM judge scores these."
+> "Regular apps just test input -> output. RAG apps need to evaluate QUALITY: Is the answer relevant? Does it use the context? Is it faithful to the sources? DeepEval with an LLM judge scores these."
 
 ### Cleanup (before switching branches)
 
@@ -154,7 +154,7 @@ lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 |------|-------|------|---------------|-----------|
 | **Unit** | ~0.1s | Free | Individual functions in isolation | No |
 | **Integration** | ~2s | ~$0.01 | API endpoints with real HTTP | Yes |
-| **E2E** | ~10s | ~$0.05 | Full ingest → query pipeline | Yes + Milvus |
+| **E2E** | ~10s | ~$0.05 | Full ingest -> query pipeline | Yes + Milvus |
 | **Evals** | ~30s | ~$0.50 | RAG answer quality (LLM judge) | Yes |
 
 ---
@@ -170,8 +170,8 @@ lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 
 ---
 
-## Teaching Summary
+## Summary
 
-> "Tests are the safety net. Unit tests are fast and free — run them constantly. Integration tests verify the real API. E2E tests verify the full pipeline. And for RAG apps, there is a special category: evaluations that measure answer QUALITY, not just correctness."
+Tests are the safety net. Unit tests are fast and free - run them constantly. Integration tests verify the real API. E2E tests verify the full pipeline. And for RAG apps, there is a special category: evaluations that measure answer QUALITY, not just correctness.
 
-**Next:** `git checkout 04-pre-commit-hooks` — Automates code quality with black, ruff, mypy, bandit, and detect-secrets.
+**Next:** `git checkout 04-pre-commit-hooks` - Automates code quality with black, ruff, mypy, bandit, and detect-secrets.
