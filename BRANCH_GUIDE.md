@@ -37,29 +37,59 @@ frontend/                ← React 19 + TypeScript chat UI
 
 ## Commands to Run
 
+### Setup
+
 ```bash
-# 1. Switch to this branch
+# Switch to this branch
 git checkout 00-prototype
 
-# 2. Install dependencies
+# Install dependencies
 uv sync
 
-# 3. Start the backend
+# Kill any existing processes on the ports (safe to run even if nothing is running)
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
+```
+
+### Start the backend (Terminal 1)
+
+```bash
 uv run uvicorn rag_pipeline.api:app --host 0.0.0.0 --port 8000 --reload
+```
 
-# 4. (In another terminal) Start the frontend
-cd frontend && npm install && npm run dev
-# Open http://localhost:5173
+### Start the frontend (Terminal 2)
 
-# 5. Test the API manually
+```bash
+cd frontend
+npm install
+npm run dev
+# Open http://localhost:5173 in the browser
+```
+
+### Test the API (Terminal 3)
+
+```bash
+# Health check
 curl http://localhost:8000/api/health | python -m json.tool
 
-curl -X POST http://localhost:8000/upload \
-  -F "file=@uploads/sample.pdf"
+# List documents
+curl http://localhost:8000/api/v1/documents | python -m json.tool
 
+# Upload a PDF
+curl -X POST http://localhost:8000/upload -F "file=@uploads/sample.pdf"
+
+# Ask a question
 curl -X POST http://localhost:8000/chat \
   -H "Content-Type: application/json" \
   -d '{"message": "What is this document about?"}'
+```
+
+### Cleanup (before switching branches)
+
+```bash
+# Kill backend and frontend
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 ```
 
 ---
@@ -70,10 +100,10 @@ curl -X POST http://localhost:8000/chat \
 
 ```bash
 cat .env
-# OPENAI_API_KEY=sk-i7iy...   <-- real API key in plain text!
+# OPENAI_API_KEY=sk-...   <-- real API key in plain text!
 ```
 
-**Why it's bad:** Anyone who clones this repo (or has read access) gets your API keys. Bots scrape GitHub for leaked keys. Your OpenAI bill could spike to thousands of dollars overnight.
+**Why it's bad:** Anyone who clones this repo (or has read access) gets the API keys. Bots scrape GitHub for leaked keys. The OpenAI bill could spike to thousands of dollars overnight.
 
 **What production does:** Use environment variables, secret managers (AWS Secrets Manager, GCP Secret Manager, HashiCorp Vault), or `.env` files that are `.gitignore`d.
 
@@ -99,7 +129,7 @@ chunk_size_tokens=int(os.getenv("CHUNK_SIZE_TOKENS", "500"))
 # Same config everywhere
 ```
 
-**Why it's bad:** You can't have debug logging in dev and JSON logging in prod. You can't have different database URLs. You can't disable expensive features in dev.
+**Why it's bad:** There's no way to have debug logging in dev and JSON logging in prod. No way to have different database URLs. No way to disable expensive features in dev.
 
 **What production does:** An `Environment` enum (dev/qa/staging/prod) that drives behavior — log format, auth enforcement, debug mode, allowed CORS origins.
 
@@ -124,9 +154,9 @@ load_dotenv()  # runs when ANY module imports config.py
 openai_api_key=os.getenv("OPENAI_API_KEY", "").strip()
 ```
 
-**Why it's bad:** If you forget to set `OPENAI_API_KEY`, the app starts fine — it only fails when the first user makes a request. By then your monitoring is also probably not set up, so you don't even know.
+**Why it's bad:** If `OPENAI_API_KEY` is not set, the app starts fine — it only fails when the first user makes a request. By then monitoring is probably not set up either, so nobody even knows.
 
-**What production does:** Validate required config at startup. If a required key is missing, crash immediately with a clear message. It's better to fail at deploy time than at request time.
+**What production does:** Validate required config at startup. If a required key is missing, crash immediately with a clear message. Better to fail at deploy time than at request time.
 
 ---
 
@@ -150,7 +180,7 @@ find tests/ -name "*.py" -type f
 # (nothing — completely empty)
 ```
 
-**Why it's bad:** You have no idea if a code change breaks something. Every deploy is "push and pray."
+**Why it's bad:** There's no way to know if a code change breaks something. Every deploy is "push and pray."
 
 ---
 
@@ -161,7 +191,7 @@ grep -r "import logging\|import structlog\|logger" src/
 # (nothing)
 ```
 
-**Why it's bad:** When something breaks at 2am, you have zero visibility. No request tracing, no error context, nothing.
+**Why it's bad:** When something breaks at 2am, there's zero visibility. No request tracing, no error context, nothing.
 
 ---
 
@@ -173,12 +203,12 @@ ls .github/ 2>/dev/null || echo "No GitHub Actions"
 grep -n "auth\|token\|jwt" src/rag_pipeline/api.py || echo "No auth"
 ```
 
-**Why it's bad:** "Works on my machine" is not a deployment strategy. Anyone on the internet can call your API and burn your OpenAI credits.
+**Why it's bad:** "Works on my machine" is not a deployment strategy. Anyone on the internet can call the API and burn through the OpenAI credits.
 
 ---
 
 ## Teaching Summary
 
-> "This is what a typical hackathon/prototype looks like. It works on your laptop. The moment you try to put it in front of real users, you're in trouble. Over the next 16 branches, we transform this into something you'd actually deploy at work."
+> "This is what a typical hackathon/prototype looks like. It works on a laptop. The moment it goes in front of real users — trouble. Over the next 16 branches, this gets transformed into something that's actually deployable at work."
 
-**Next:** `git checkout 01-config-and-structure` — We fix the config with Pydantic-settings, add environment support, and create custom exceptions.
+**Next:** `git checkout 01-config-and-structure` — Config gets fixed with Pydantic-settings, environment support, and custom exceptions.
