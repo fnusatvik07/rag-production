@@ -11,11 +11,11 @@
 
 | File | What Changed |
 |------|-------------|
-| `Makefile` | **NEW** — One-command setup, test, lint, CI simulation |
-| `infra/azure/main.tf` | **NEW** — Terraform for Azure App Service (Python 3.11) |
-| `infra/azure/deploy.sh` | **NEW** — Quick 5-step Azure CLI deploy script |
-| `infra/azure/teardown.sh` | **NEW** — Resource group cleanup |
-| `infra/azure/env/dev.tfvars` | **NEW** — Dev environment config |
+| `Makefile` | **NEW** - One-command setup, test, lint, CI simulation |
+| `infra/azure/main.tf` | **NEW** - Terraform for Azure App Service (Python 3.11) |
+| `infra/azure/deploy.sh` | **NEW** - Quick 5-step Azure CLI deploy script |
+| `infra/azure/teardown.sh` | **NEW** - Resource group cleanup |
+| `infra/azure/env/dev.tfvars` | **NEW** - Dev environment config |
 
 ---
 
@@ -67,7 +67,7 @@ make security
 
 # Simulate full CI pipeline locally
 make ci
-# Runs: format → lint → typecheck → security → test
+# Runs: format -> lint -> typecheck -> security -> test
 # If this passes, CI will pass too.
 
 # Start the app
@@ -175,7 +175,7 @@ curl https://documind-dev.azurewebsites.net/api/health | python -m json.tool
 az webapp log tail --name documind-dev --resource-group documind-dev-rg
 ```
 
-### Cleanup after class
+### Cleanup after session
 
 ```bash
 ./infra/azure/teardown.sh
@@ -191,15 +191,15 @@ az webapp log tail --name documind-dev --resource-group documind-dev-rg
 | No Docker needed | Branch 05 does not have a Dockerfile yet (that comes in Branch 06) |
 | Auto-deploys from source | Just zip and push Python code |
 | B1 plan ~$13/month | Cheap, can delete after demo |
-| Built-in logging | `az webapp log tail` — instant visibility |
+| Built-in logging | `az webapp log tail` - instant visibility |
 | SSL included | Free HTTPS on *.azurewebsites.net |
 
 ---
 
-## Teaching Summary
+## Summary
 
-> "A Makefile gives your team one-command workflows: `make dev` to set up, `make ci` to validate, `make run` to start. No tribal knowledge needed."
+A Makefile gives your team one-command workflows: `make dev` to set up, `make ci` to validate, `make run` to start. No tribal knowledge needed.
 >
-> "And look — the DEV environment is now deployed to Azure. Real URL, real HTTPS, real cloud. The app that was running locally is now accessible to anyone on the internet."
+And look - the DEV environment is now deployed to Azure. Real URL, real HTTPS, real cloud. The app that was running locally is now accessible to anyone on the internet.
 
-**Next:** `git checkout 06-docker` — Multi-stage Dockerfile and docker-compose.
+**Next:** `git checkout 06-docker` - Multi-stage Dockerfile and docker-compose.
