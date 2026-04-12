@@ -10,12 +10,12 @@
 
 | File | What Changed |
 |------|-------------|
-| `src/rag_pipeline/tracing.py` | **NEW** — LangSmith tracing setup with `wrap_openai()` + `@traceable` |
+| `src/rag_pipeline/tracing.py` | **NEW** - LangSmith tracing setup with `wrap_openai()` + `@traceable` |
 | `src/rag_pipeline/embedding/openai_embedder.py` | Wrapped OpenAI client with LangSmith tracing |
 | `src/rag_pipeline/generation/generator.py` | Wrapped generation calls with `@traceable` |
 | `src/rag_pipeline/pipeline.py` | Added `@traceable` to `ingest()` and `ask()` |
 | `src/rag_pipeline/config.py` | Added `langsmith_tracing`, `langsmith_api_key`, `langsmith_project` settings |
-| `tests/unit/test_tracing.py` | **NEW** — Tracing setup and initialization tests |
+| `tests/unit/test_tracing.py` | **NEW** - Tracing setup and initialization tests |
 | `.env.example` | Added LANGSMITH_TRACING, LANGSMITH_API_KEY, LANGSMITH_PROJECT |
 | `pyproject.toml` | Added `langsmith` dependency |
 
@@ -71,13 +71,13 @@ npm run dev
 
 ### What appears in LangSmith
 
-> Show students the LangSmith dashboard:
->
-> 1. **Full trace tree:** HTTP request -> retrieval -> embedding -> LLM call -> response
-> 2. **Exact prompts:** System prompt + user prompt sent to OpenAI
-> 3. **Token counts:** Input tokens, output tokens, total cost
-> 4. **Latency breakdown:** How long each step took
-> 5. **Error traces:** If something failed, exactly where and why
+In the LangSmith dashboard you will see:
+
+1. **Full trace tree:** HTTP request -> retrieval -> embedding -> LLM call -> response
+2. **Exact prompts:** System prompt + user prompt sent to OpenAI
+3. **Token counts:** Input tokens, output tokens, total cost
+4. **Latency breakdown:** How long each step took
+5. **Error traces:** If something failed, exactly where and why
 
 ### Show the tracing code
 
@@ -97,7 +97,7 @@ from langsmith import traceable
 def ask(self, question):  # every call traced end-to-end
 ```
 
-> "Two lines of code and you get full observability into every LLM call. You can see exactly what prompts were sent, what the model returned, how much it cost, and how long it took."
+Two lines of code and you get full observability into every LLM call. You can see exactly what prompts were sent, what the model returned, how much it cost, and how long it took.
 
 ### Run tests
 
@@ -125,12 +125,12 @@ lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 | Trace tree (call hierarchy) | No | Yes |
 | Prompt debugging | No | Yes |
 
-> "Prometheus tells you 'LLM calls are slow.' LangSmith tells you 'THIS specific prompt with THESE inputs took 3 seconds and cost $0.02 because the context was too long.'"
+Prometheus tells you "LLM calls are slow." LangSmith tells you "THIS specific prompt with THESE inputs took 3 seconds and cost $0.02 because the context was too long."
 
 ---
 
-## Teaching Summary
+## Summary
 
-> "For LLM apps, standard monitoring isn't enough. You need to see the actual prompts, responses, and token usage. LangSmith gives you that with two lines of code. When a user says 'the answer was wrong,' you can pull up the exact trace and see what happened."
+For LLM apps, standard monitoring is not enough. You need to see the actual prompts, responses, and token usage. LangSmith gives you that with two lines of code. When a user says "the answer was wrong," you can pull up the exact trace and see what happened.
 
-**Next:** `git checkout 13-secrets-management` — Pluggable secrets backends + AWS staging deploy.
+**Next:** `git checkout 13-secrets-management` - Pluggable secrets backends + AWS staging deploy.
