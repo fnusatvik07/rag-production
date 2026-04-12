@@ -1,4 +1,4 @@
-.PHONY: help install dev lint format typecheck security test test-unit test-integration test-e2e test-evals test-all ci clean hooks docker-build docker-up docker-down docker-logs
+.PHONY: help install dev lint format typecheck security test test-unit test-integration test-e2e test-evals test-all ci clean hooks docker-build docker-up docker-down docker-logs load-test load-test-headless load-test-k6
 
 # Default target
 help: ## Show this help
@@ -81,6 +81,22 @@ docker-down: ## Stop all services
 
 docker-logs: ## Tail logs from all services
 	docker compose logs -f
+
+# ── Load Testing ─────────────────────────────────────────────────────
+
+load-test: ## Start Locust web UI (http://localhost:8089)
+	uv run locust -f tests/load/locustfile.py --host http://localhost:8000
+
+load-test-headless: ## Run Locust headless (10 users, 60s)
+	@mkdir -p results
+	uv run locust -f tests/load/locustfile.py --host http://localhost:8000 \
+		--headless -u 10 -r 2 -t 60s --csv results/load_test \
+		--html results/load_test_report.html
+	@echo "\n✓ Load test complete. Results in results/"
+
+load-test-k6: ## Run k6 load test (requires k6 installed)
+	@mkdir -p results
+	k6 run tests/load/k6_load_test.js --env BASE_URL=http://localhost:8000
 
 # ── Cleanup ───────────────────────────────────────────────────────────
 

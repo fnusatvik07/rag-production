@@ -1,5 +1,67 @@
 # Branch Tasks
 
+## `10-load-testing`
+
+### What was done and why
+
+| Change | What | Why it matters |
+|--------|------|----------------|
+| **Locust load tests** | 4 user scenarios: HealthCheckUser (baseline), ReaderUser (docs), ChatUser (LLM-heavy), AuthenticatedUser (full workflow with JWT) | Simulates realistic traffic patterns with weighted user types. Chat users are heaviest (weight 3) because that's the most expensive endpoint. AuthenticatedUser tests the full login → browse → chat journey. |
+| **k6 load test script** | 3 scenarios: smoke (1 user, 30s), load (ramp to 10 users, 2min), stress (ramp to 30 users) | k6 is lightweight and scriptable — good for CI. Three scenarios test: "does it work?" → "can it handle normal traffic?" → "where does it break?". Custom metrics track chat latency separately from health latency. |
+| **Custom k6 thresholds** | Health p95 < 500ms, Chat p95 < 30s, Chat errors < 10%, HTTP failures < 15% | Codified performance SLOs. Chat is allowed 30s because LLM calls are inherently slow. Health must be fast (no external calls). Thresholds fail the test if performance degrades — catches regressions in CI. |
+| **Locust web UI** | `make load-test` starts Locust at http://localhost:8089 with interactive controls | Real-time charts show requests/sec, response times, and failure rates. Developers can adjust user count live and watch the system respond. Great for demos and exploratory testing. |
+| **Headless mode** | `make load-test-headless` runs 10 users for 60s with CSV + HTML reports | Automated mode for CI or scripts. Produces CSV files for trend analysis and an HTML report for sharing. No manual interaction needed. |
+| **Results directory** | CSV exports + HTML reports saved to `results/` (gitignored) | Results are saved locally but not committed (they'd bloat the repo). Compare across runs to track performance over time. |
+| **Makefile targets** | `load-test`, `load-test-headless`, `load-test-k6` | Consistent interface. `make load-test` for interactive, `make load-test-headless` for CI, `make load-test-k6` for k6 users. |
+
+### User scenarios (Locust)
+
+| User Type | Weight | Wait Time | What It Does |
+|-----------|--------|-----------|--------------|
+| HealthCheckUser | 1 | 1-3s | `GET /api/health` — baseline, no external calls |
+| ReaderUser | 2 | 2-5s | `GET /api/v1/documents` (3x), `POST /api/v1/suggestions` (1x) |
+| ChatUser | 3 | 3-8s | `POST /api/v1/chat` with random questions |
+| AuthenticatedUser | 2 | 2-6s | Login → browse docs (3x) → chat (2x) → check me (1x) |
+
+### k6 scenarios
+
+| Scenario | VUs | Duration | Purpose |
+|----------|-----|----------|---------|
+| smoke | 1 | 30s | Verify endpoints work under load tooling |
+| load | 0→5→10→0 | 2 min | Normal traffic ramp — establish baseline |
+| stress | 0→10→30→0 | 2 min | Find breaking point, identify bottlenecks |
+
+### How to run
+
+```bash
+# Start the API first
+make run
+
+# In another terminal:
+
+# Interactive Locust (web UI at localhost:8089)
+make load-test
+
+# Headless Locust (10 users, 60s, produces CSV + HTML)
+make load-test-headless
+
+# k6 (requires k6 installed: brew install k6)
+make load-test-k6
+```
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `tests/load/locustfile.py` | **NEW** — 4 Locust user scenarios with weighted tasks |
+| `tests/load/k6_load_test.js` | **NEW** — k6 script with 3 scenarios + custom metrics + thresholds |
+| `tests/load/__init__.py` | **NEW** — Package init |
+| `Makefile` | Added load-test, load-test-headless, load-test-k6 targets |
+| `.gitignore` | Added results/ directory |
+| `pyproject.toml` | Added locust dev dependency |
+
+---
+
 ## `09-security-and-guardrails`
 
 ### What was done and why
