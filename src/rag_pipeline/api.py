@@ -484,12 +484,12 @@ def suggestions(
 
     try:
         pipeline = _require_pipeline()
-        response = pipeline.generator.client.chat.completions.create(
-            model=pipeline.settings.chat_model,
-            messages=[{"role": "user", "content": prompt}],
+        llm_response = pipeline.generator.chain.chat(
+            system_prompt="You are a helpful assistant.",
+            user_prompt=prompt,
             temperature=0.8,
         )
-        text = response.choices[0].message.content or "{}"
+        text = llm_response.text
         # Extract JSON from response
         start = text.find("{")
         end = text.rfind("}") + 1
@@ -536,12 +536,12 @@ def document_insights(doc_id: str, _user: TokenData | None = Depends(_optional_u
     )
 
     try:
-        response = pipeline.generator.client.chat.completions.create(
-            model=pipeline.settings.chat_model,
-            messages=[{"role": "user", "content": prompt}],
+        llm_response = pipeline.generator.chain.chat(
+            system_prompt="You are a helpful document analyst.",
+            user_prompt=prompt,
             temperature=0.3,
         )
-        text = response.choices[0].message.content or "{}"
+        text = llm_response.text
         start = text.find("{")
         end = text.rfind("}") + 1
         if start >= 0 and end > start:

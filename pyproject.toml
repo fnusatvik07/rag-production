@@ -22,6 +22,7 @@ dependencies = [
   "langchain>=1.2.15",
   "langchain-openai>=1.1.12",
   "langsmith>=0.7.30",
+  "anthropic>=0.40.0",
 ]
 
 [project.scripts]

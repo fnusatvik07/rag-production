@@ -11,6 +11,7 @@ from rag_pipeline.embedding.openai_embedder import OpenAIEmbedder
 from rag_pipeline.generation.generator import AnswerGenerator
 from rag_pipeline.ingestion.chunker import TokenChunker
 from rag_pipeline.ingestion.document_loader import load_documents
+from rag_pipeline.llm.provider import LLMProvider, LocalFallbackProvider, OpenAIProvider
 from rag_pipeline.metrics import (
     CHAT_QUESTIONS_TOTAL,
     CHUNKS_CREATED,
@@ -22,6 +23,35 @@ from rag_pipeline.retrieval.retriever import Retriever
 from rag_pipeline.vectorstore.milvus_store import MilvusStore
 
 logger = structlog.stdlib.get_logger("rag_pipeline.pipeline")
+
+
+def _build_providers(settings: Settings) -> list[LLMProvider]:
+    """Build the ordered list of LLM providers from settings."""
+    providers: list[LLMProvider] = []
+
+    # Primary: OpenAI (always available if key is set)
+    if settings.openai_api_key:
+        providers.append(OpenAIProvider(api_key=settings.openai_api_key, model=settings.chat_model))
+
+    # Secondary: Anthropic (only if key is configured)
+    if settings.anthropic_api_key and settings.llm_fallback_enabled:
+        try:
+            from rag_pipeline.llm.provider import AnthropicProvider
+
+            providers.append(
+                AnthropicProvider(
+                    api_key=settings.anthropic_api_key, model=settings.anthropic_model
+                )
+            )
+            logger.info("anthropic_fallback_configured", model=settings.anthropic_model)
+        except ImportError:
+            logger.warning("anthropic_package_not_installed", hint="uv add anthropic")
+
+    # Last resort: local fallback that returns a graceful degradation message
+    if settings.llm_fallback_enabled:
+        providers.append(LocalFallbackProvider())
+
+    return providers
 
 
 class RagPipeline:
@@ -38,7 +68,14 @@ class RagPipeline:
             vector_dim=1536,
         )
         self.retriever = Retriever(embedder=self.embedder, store=self.store, top_k=settings.top_k)
-        self.generator = AnswerGenerator(api_key=settings.openai_api_key, model=settings.chat_model)
+
+        providers = _build_providers(settings)
+        self.generator = AnswerGenerator(
+            providers=providers,
+            max_retries=settings.llm_max_retries,
+            failure_threshold=settings.llm_circuit_failure_threshold,
+            recovery_timeout=settings.llm_circuit_recovery_timeout,
+        )
         self.chunker: TokenChunker | None = None
 
     def _get_chunker(self) -> TokenChunker:

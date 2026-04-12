@@ -1,26 +1,37 @@
 from __future__ import annotations
 
-import os
-import time
+import structlog
 
-from langsmith import wrappers
-from openai import OpenAI
-
-from rag_pipeline.metrics import GENERATION_LATENCY, record_llm_usage
+from rag_pipeline.llm.fallback import FallbackChain
+from rag_pipeline.llm.provider import LLMProvider
 from rag_pipeline.models import Answer, RetrievedChunk
+
+logger = structlog.stdlib.get_logger("rag_pipeline.generation.generator")
 
 SYSTEM_PROMPT = """You are a RAG assistant. Answer only from provided context. If context is insufficient, say so.
 Always include concise source references in your answer body using format [source: <file>, page: <n>]."""
 
 
 class AnswerGenerator:
-    def __init__(self, api_key: str, model: str = "gpt-4o-mini") -> None:
-        client = OpenAI(api_key=api_key)
-        # Wrap with LangSmith tracing if enabled
-        if os.environ.get("LANGSMITH_TRACING", "").lower() == "true":
-            client = wrappers.wrap_openai(client)
-        self.client = client
-        self.model = model
+    def __init__(
+        self,
+        fallback_chain: FallbackChain | None = None,
+        providers: list[LLMProvider] | None = None,
+        max_retries: int = 3,
+        failure_threshold: int = 5,
+        recovery_timeout: float = 60.0,
+    ) -> None:
+        if fallback_chain is not None:
+            self.chain = fallback_chain
+        elif providers:
+            self.chain = FallbackChain(
+                providers=providers,
+                max_retries=max_retries,
+                failure_threshold=failure_threshold,
+                recovery_timeout=recovery_timeout,
+            )
+        else:
+            raise ValueError("Either fallback_chain or providers must be provided")
 
     def generate(self, question: str, retrieved_chunks: list[RetrievedChunk]) -> Answer:
         context = self._build_context(retrieved_chunks)
@@ -31,29 +42,20 @@ class AnswerGenerator:
             "Return a direct answer. Then add a 'Sources' section with bullet points."
         )
 
-        start = time.perf_counter()
-        response = self.client.chat.completions.create(
-            model=self.model,
-            messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": user_prompt},
-            ],
+        response = self.chain.chat(
+            system_prompt=SYSTEM_PROMPT,
+            user_prompt=user_prompt,
             temperature=0.1,
         )
-        latency = time.perf_counter() - start
-        GENERATION_LATENCY.observe(latency)
 
-        usage = response.usage
-        record_llm_usage(
-            model=self.model,
-            operation="chat",
-            latency_seconds=latency,
-            prompt_tokens=usage.prompt_tokens if usage else 0,
-            completion_tokens=usage.completion_tokens if usage else 0,
+        logger.info(
+            "generation_complete",
+            provider=response.provider,
+            model=response.model,
+            latency=round(response.latency_seconds, 3),
         )
 
-        text = response.choices[0].message.content or "No answer generated."
-        return Answer(question=question, answer=text, sources=retrieved_chunks)
+        return Answer(question=question, answer=response.text, sources=retrieved_chunks)
 
     @staticmethod
     def _build_context(retrieved_chunks: list[RetrievedChunk]) -> str:

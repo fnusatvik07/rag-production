@@ -56,6 +56,14 @@ class Settings(BaseSettings):
     # Secrets management
     secrets_backend: str = "env"  # "env" | "file" | "vault"
 
+    # LLM fallback
+    anthropic_api_key: str = ""
+    anthropic_model: str = "claude-sonnet-4-20250514"
+    llm_fallback_enabled: bool = True
+    llm_max_retries: int = 3
+    llm_circuit_failure_threshold: int = 5
+    llm_circuit_recovery_timeout: float = 60.0
+
     @field_validator("milvus_token", mode="before")
     @classmethod
     def _milvus_token_fallback(cls, v: str) -> str:
@@ -97,6 +105,7 @@ class Settings(BaseSettings):
             "MILVUS_TOKEN": "milvus_token",  # pragma: allowlist secret
             "JWT_SECRET": "jwt_secret",  # pragma: allowlist secret
             "LANGSMITH_API_KEY": "langsmith_api_key",  # pragma: allowlist secret
+            "ANTHROPIC_API_KEY": "anthropic_api_key",  # pragma: allowlist secret
         }
 
         for env_key, field_name in secret_fields.items():
