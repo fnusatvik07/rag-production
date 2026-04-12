@@ -20,6 +20,14 @@
 
 ## Commands to Run
 
+### Setup
+
+```bash
+# Kill any existing processes on the ports
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
+```
+
 ```bash
 # 1. Switch to this branch
 git checkout 04-pre-commit-hooks
@@ -30,6 +38,15 @@ git diff 03-testing..04-pre-commit-hooks --stat
 
 # 3. Show the pre-commit config
 cat .pre-commit-config.yaml
+```
+
+### Start the frontend (separate terminal)
+
+```bash
+cd frontend
+npm install
+npm run dev
+# Open http://localhost:5173
 ```
 
 ### Install and run hooks
@@ -94,7 +111,14 @@ git commit -m "test bad commit"
 git checkout -- src/rag_pipeline/config.py  # undo the bad change
 ```
 
-> "Pre-commit hooks are the bouncer at the door. Bad code doesn't get in. Period."
+> "Pre-commit hooks act as the bouncer at the door. Bad code doesn't get in. Period."
+
+### Cleanup (before switching branches)
+
+```bash
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
+```
 
 ---
 
@@ -111,7 +135,7 @@ git checkout -- src/rag_pipeline/config.py  # undo the bad change
 
 ### Why not just run these in CI?
 
-> "CI catches problems AFTER you push. Pre-commit catches them BEFORE you commit. The feedback loop is 2 seconds vs 5 minutes. Shift left = find bugs early = cheaper to fix."
+> "CI catches problems AFTER a push. Pre-commit catches them BEFORE a commit. The feedback loop is 2 seconds vs 5 minutes. Shift left = find bugs early = cheaper to fix."
 
 ---
 
