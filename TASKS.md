@@ -1,5 +1,108 @@
 # Branch Tasks
 
+## `16-production-hardening`
+
+### What was done and why
+
+| Change | What | Why it matters |
+|--------|------|----------------|
+| **SSE streaming chat** | New `/chat/stream` endpoint returns tokens as Server-Sent Events in real-time | Users see the answer being generated word-by-word instead of waiting for the full response. Dramatically improves perceived latency (first token in ~500ms vs 3-5s for full response). Standard SSE format works with `EventSource` in browsers. |
+| **Semantic query cache** | In-memory cache keyed by embedding cosine similarity with configurable threshold (default 0.95) | Identical or near-identical questions return cached answers instantly — no LLM call, no vector search, no cost. Saves $$$ on repeated questions. Thread-safe with LRU eviction and TTL expiry. Cache stats exposed via API. |
+| **Async ingestion queue** | Background worker thread processes document ingestion jobs from a queue | Upload returns immediately with a `job_id` instead of blocking for 10-30s during ingestion. Users can poll job status. Sequential processing prevents resource exhaustion from concurrent ingestion requests. |
+| **Production deploy workflow** | GitHub Actions with manual trigger, explicit "deploy" confirmation, CI status check, and GitHub environment approval gate | Production deploys require 3 safety gates: (1) type "deploy" to confirm, (2) CI must have passed on the commit, (3) GitHub environment protection rules (approvers, wait timers). No accidental deploys. Full audit trail. |
+| **Cache API endpoints** | `GET /cache/stats` (cache size, hit count, threshold) and `POST /cache/clear` (admin only) | Ops can monitor cache effectiveness and flush it when needed (e.g., after prompt changes). Stats help tune the similarity threshold — too low = stale answers, too high = low hit rate. |
+| **Ingestion job endpoints** | `GET /ingestion/jobs` (list all) and `GET /ingestion/jobs/{id}` (single job status) | Frontend can show ingestion progress. Ops can debug failed jobs. Job history is retained (last 50 jobs) for troubleshooting. |
+| **Config additions** | `cache_enabled`, `cache_max_size`, `cache_similarity_threshold`, `cache_ttl_seconds`, `async_ingestion` | All features are toggleable via env vars. Disable cache for debugging. Tune similarity threshold per environment. Disable async ingestion for simpler deployments. |
+| **26 new tests** | Cache (14), queue (9), streaming (3) | Every cache operation tested: put/get, TTL, eviction, similarity threshold, stats. Queue tested: submit, process, failure handling, history trimming. Streaming tested: SSE format, token delivery, stream=True flag. |
+
+### SSE streaming flow
+
+```
+Client                     Server
+  │                           │
+  ├── POST /chat/stream ──────▶
+  │                           │── Retrieve context (Milvus)
+  │                           │── Start OpenAI stream
+  │◀── data: {"token":"The"}──┤
+  │◀── data: {"token":" key"}─┤
+  │◀── data: {"token":" ..."}─┤
+  │◀── data: {"done":true} ───┤
+  │                           │
+```
+
+### Semantic cache flow
+
+```
+Query → Embed → Cosine search cache
+                    │
+            ┌───────┴───────┐
+        sim ≥ 0.95      sim < 0.95
+            │               │
+       Return cached    Run full pipeline
+       (0ms, $0)        (3-5s, $0.001)
+                            │
+                     Store in cache
+```
+
+### Async ingestion flow
+
+```
+Upload Request
+    │
+    ▼
+┌────────────────┐     ┌─────────────────┐
+│  Save file     │────▶│  Submit to queue │
+│  Return job_id │     │  (non-blocking)  │
+└────────────────┘     └────────┬────────┘
+                                │
+                    ┌───────────▼──────────┐
+                    │  Background Worker   │
+                    │  (daemon thread)     │
+                    │  - Ingest document   │
+                    │  - Update job status │
+                    └──────────────────────┘
+```
+
+### How to use
+
+```bash
+# Streaming chat
+curl -N http://localhost:8000/api/v1/chat/stream \
+  -H "Content-Type: application/json" \
+  -d '{"question": "What are the key findings?"}'
+# → data: {"token": "The"}
+# → data: {"token": " key"}
+# → ...
+# → data: {"done": true, "model": "gpt-4o-mini", "provider": "openai"}
+
+# Cache stats
+curl http://localhost:8000/api/v1/cache/stats
+# → {"enabled": true, "size": 12, "max_size": 100, "total_hits": 45, ...}
+
+# Ingestion jobs
+curl http://localhost:8000/api/v1/ingestion/jobs
+# → {"async_ingestion": true, "jobs": [{"job_id": "abc123", "status": "completed", ...}]}
+
+# Production deploy (GitHub Actions)
+# Go to Actions → Deploy to Production → Run workflow → Type "deploy" → Confirm
+```
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `src/rag_pipeline/streaming.py` | **NEW** — SSE streaming for OpenAI chat completions |
+| `src/rag_pipeline/cache.py` | **NEW** — Semantic query cache with cosine similarity |
+| `src/rag_pipeline/queue.py` | **NEW** — Async ingestion queue with background worker |
+| `src/rag_pipeline/api.py` | Added `/chat/stream`, cache integration in `/chat`, queue endpoints, cache endpoints |
+| `src/rag_pipeline/config.py` | Added cache and async ingestion settings |
+| `.github/workflows/deploy-prod.yml` | **NEW** — Production deploy with approval gate |
+| `tests/unit/test_cache.py` | **NEW** — 14 tests |
+| `tests/unit/test_queue.py` | **NEW** — 9 tests |
+| `tests/unit/test_streaming.py` | **NEW** — 3 tests |
+
+---
+
 ## `15-llm-fallback-and-retry`
 
 ### What was done and why
