@@ -1,5 +1,60 @@
 # Branch Tasks
 
+## `07-ci-cd`
+
+### What was done and why
+
+| Change | What | Why it matters |
+|--------|------|----------------|
+| **CI workflow (`ci.yml`)** | 4-stage pipeline: Quality → Unit Tests → Integration Tests → Docker Build | Every push and PR runs the full quality gate. Catches bugs before they merge. Stages run in dependency order — if formatting fails, tests don't waste CI minutes. |
+| **Quality gate (stage 1)** | black --check, ruff, mypy, bandit — all in one job | Fastest checks run first. If code isn't formatted or has lint errors, there's no point running tests. Takes ~30s, catches 80% of issues. |
+| **Unit tests (stage 2)** | Runs after quality passes. No secrets needed. | Fast feedback loop (~5s). Tests chunker, config, models, exceptions — pure logic, no external dependencies. Every PR gets this. |
+| **Integration tests (stage 3)** | Runs after quality passes. Uses `OPENAI_API_KEY`, `MILVUS_URI`, `MILVUS_TOKEN` from GitHub Secrets. | Tests the full API with real OpenAI and Milvus. Catches issues like "endpoint returns wrong status code" or "request ID middleware broke". Runs in parallel with unit tests. |
+| **Docker build (stage 4)** | Builds the multi-stage image after tests pass. Uses GitHub Actions cache. | Verifies the Docker image builds successfully. Catches issues like missing dependencies or broken frontend builds. Cache makes subsequent builds fast (~30s vs ~3min). |
+| **Eval workflow (`evals.yml`)** | Separate workflow — manual trigger + weekly schedule (Monday 6 AM UTC) | RAG evals are expensive (LLM judge calls cost $$). They shouldn't run on every PR. Manual trigger for on-demand checks. Weekly schedule tracks quality drift over time. |
+| **Concurrency groups** | `cancel-in-progress: true` on both workflows | If you push 3 commits quickly, only the latest commit's CI runs. Saves CI minutes and avoids stale results. |
+| **Secrets management** | API keys stored in GitHub Secrets, referenced as `${{ secrets.* }}` | Keys never appear in code or logs. GitHub encrypts them at rest and masks them in output. Required for OPENAI_API_KEY, MILVUS_URI, MILVUS_TOKEN. |
+
+### CI Pipeline Flow
+
+```
+Push/PR to main
+    │
+    ▼
+┌─────────────┐
+│   Quality    │  black --check, ruff, mypy, bandit
+└──────┬──────┘
+       │
+  ┌────┴────┐
+  ▼         ▼
+┌──────┐ ┌──────────┐
+│ Unit │ │Integration│  (parallel)
+│Tests │ │  Tests    │
+└──┬───┘ └────┬─────┘
+   │          │
+   └────┬─────┘
+        ▼
+  ┌───────────┐
+  │Docker Build│
+  └───────────┘
+```
+
+### Setup required
+
+Add these secrets in GitHub repo → Settings → Secrets → Actions:
+- `OPENAI_API_KEY` — Your OpenAI API key
+- `MILVUS_URI` — Milvus/Zilliz Cloud URI
+- `MILVUS_TOKEN` — Milvus/Zilliz Cloud token
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `.github/workflows/ci.yml` | **NEW** — 4-stage CI pipeline (quality → tests → docker) |
+| `.github/workflows/evals.yml` | **NEW** — Separate RAG eval workflow (manual + weekly) |
+
+---
+
 ## `06-docker`
 
 ### What was done and why

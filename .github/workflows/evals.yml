@@ -1,0 +1,51 @@
+name: RAG Evaluations
+
+on:
+  # Manual trigger — evals are expensive ($$ LLM judge calls)
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "Why are you running evals?"
+        required: false
+        default: "Routine check"
+
+  # Weekly schedule — track quality drift
+  schedule:
+    - cron: "0 6 * * 1"  # Every Monday at 6 AM UTC
+
+concurrency:
+  group: evals
+  cancel-in-progress: true
+
+jobs:
+  rag-evals:
+    name: RAG Quality Evaluation
+    runs-on: ubuntu-latest
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      MILVUS_URI: ${{ secrets.MILVUS_URI }}
+      MILVUS_TOKEN: ${{ secrets.MILVUS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "latest"
+
+      - name: Set up Python
+        run: uv python install 3.11
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Run RAG evaluations
+        run: uv run pytest tests/evals/ -v -s --tb=short
+
+      - name: Upload eval results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results-${{ github.sha }}
+          path: .deepeval/
+          retention-days: 30
