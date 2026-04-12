@@ -10,14 +10,14 @@
 
 | File | What Changed |
 |------|-------------|
-| `src/rag_pipeline/metrics.py` | **NEW** — Prometheus counters, histograms, gauges for all pipeline stages |
+| `src/rag_pipeline/metrics.py` | **NEW** - Prometheus counters, histograms, gauges for all pipeline stages |
 | `src/rag_pipeline/api.py` | Added `/metrics` endpoint (Prometheus scrape target) |
 | `src/rag_pipeline/middleware.py` | Added request latency histogram, request counter |
 | `src/rag_pipeline/embedding/openai_embedder.py` | Added embedding latency + token count metrics |
 | `src/rag_pipeline/generation/generator.py` | Added generation latency + token usage metrics |
 | `src/rag_pipeline/pipeline.py` | Added ingestion + retrieval metrics |
-| `tests/unit/test_metrics.py` | **NEW** — Metrics registration and recording tests |
-| `tests/integration/test_metrics_api.py` | **NEW** — `/metrics` endpoint tests |
+| `tests/unit/test_metrics.py` | **NEW** - Metrics registration and recording tests |
+| `tests/integration/test_metrics_api.py` | **NEW** - `/metrics` endpoint tests |
 | `pyproject.toml` | Added `prometheus-client` dependency |
 
 ---
@@ -97,7 +97,7 @@ INGESTION_COUNT  = Counter("documents_ingested_total", "Documents ingested")
 RETRIEVAL_LATENCY = Histogram("retrieval_duration_seconds", "Vector search time")
 ```
 
-> "Regular apps track requests and latency. LLM apps also need to track token usage, cost, and model performance. That LLM_COST counter tells you exactly how much money your app is spending."
+Regular apps track requests and latency. LLM apps also need to track token usage, cost, and model performance. That LLM_COST counter tells you exactly how much money your app is spending.
 
 ### Run the tests
 
@@ -123,12 +123,12 @@ lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 | **Traces** | LangSmith (next branch) | 12 |
 | **Logs** | structlog (Branch 02) | 02 |
 
-> "Logs tell you WHAT happened. Metrics tell you HOW MUCH. Traces tell you WHERE the time went. You need all three."
+Logs tell you WHAT happened. Metrics tell you HOW MUCH. Traces tell you WHERE the time went. You need all three.
 
 ---
 
-## Teaching Summary
+## Summary
 
-> "Metrics are your dashboard numbers. How many requests per second? What's the p99 latency? How much are we spending on LLM calls? Prometheus collects these, and any monitoring tool (Grafana, Datadog, CloudWatch) can scrape the `/metrics` endpoint."
+Metrics are your dashboard numbers. How many requests per second? What's the p99 latency? How much are we spending on LLM calls? Prometheus collects these, and any monitoring tool (Grafana, Datadog, CloudWatch) can scrape the `/metrics` endpoint.
 
-**Next:** `git checkout 12-monitoring` — LangSmith tracing for LLM observability.
+**Next:** `git checkout 12-monitoring` - LangSmith tracing for LLM observability.
