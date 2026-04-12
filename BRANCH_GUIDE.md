@@ -1,6 +1,5 @@
 # Branch 04: Pre-commit Hooks
 
-**Environment:** DEV
 **Previous Branch:** `03-testing`
 **Next Branch:** `05-makefile`
 
@@ -11,55 +10,34 @@
 | File | What Changed |
 |------|-------------|
 | `.pre-commit-config.yaml` | **NEW** - 6 hooks: black, ruff, mypy, bandit, detect-secrets, file hygiene |
-| `.secrets.baseline` | **NEW** - Known secrets baseline (so detect-secrets doesn't flag existing ones) |
+| `.secrets.baseline` | **NEW** - Known secrets baseline for detect-secrets |
 | `pyproject.toml` | Added dev dependencies: black, ruff, mypy, bandit, detect-secrets, pre-commit |
-| `uv.lock` | **NEW** - Locked dependency file |
-| Various source files | Auto-formatted by black/ruff (spacing, imports, trailing whitespace) |
+| Various source files | Auto-formatted by black/ruff, type annotations fixed for mypy, nosec comments for bandit |
 
 ---
 
-## Commands to Run
-
-### Setup
+## Setup
 
 ```bash
-# Kill any existing processes on the ports
-lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
-lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
-```
-
-```bash
-# 1. Switch to this branch
-git checkout 04-pre-commit-hooks
+git checkout -- . 2>/dev/null; git clean -fd -- uv.lock 2>/dev/null; git checkout 04-pre-commit-hooks
 uv sync
 
-# 2. See what changed
-git diff 03-testing..04-pre-commit-hooks --stat
-
-# 3. Show the pre-commit config
-cat .pre-commit-config.yaml
-```
-
-### Start the frontend (separate terminal)
-
-```bash
-cd frontend
-npm install
-npm run dev
-# Open http://localhost:5173
-```
-
-### Install and run hooks
-
-```bash
-# Install hooks (runs automatically on every git commit)
+# Install the git hooks
 uv run pre-commit install
+```
 
-# Run ALL hooks on all files (demo this in session)
+---
+
+## Try It
+
+### 1. Run all hooks on the entire codebase
+
+```bash
 uv run pre-commit run --all-files
 ```
 
-Users see each hook running:
+You should see each hook passing:
+
 ```
 black...............................................................Passed
 ruff................................................................Passed
@@ -72,75 +50,103 @@ check yaml..........................................................Passed
 check for added large files.........................................Passed
 ```
 
-### Demonstrate each hook failing
+### 2. Break formatting and watch black fix it
 
 ```bash
-# 1. BLACK - auto-formats code
+# Create a badly formatted file
 echo 'x=1;y=2;z=x+y' > /tmp/ugly.py
+
+# See what black would change (dry run)
 uv run black /tmp/ugly.py --diff
-# Shows: x = 1\ny = 2\nz = x + y
+# Output shows: x = 1 / y = 2 / z = x + y (reformatted)
 
-# 2. RUFF - catches lint errors + sorts imports
-# Try adding an unused import and committing
+# Actually fix it
+uv run black /tmp/ugly.py
+cat /tmp/ugly.py
+# Now properly formatted with one statement per line
+```
 
-# 3. MYPY - catches type errors
+### 3. Catch a type error with mypy
+
+```bash
 echo 'def add(a: int, b: int) -> int: return a + "hello"' > /tmp/bad_types.py
 uv run mypy /tmp/bad_types.py
 # error: Unsupported operand types for + ("int" and "str")
-
-# 4. BANDIT - catches security issues
-echo 'import subprocess; subprocess.call(input())' > /tmp/unsafe.py
-uv run bandit /tmp/unsafe.py
-# B602: subprocess call with shell=True (security risk)
-
-# 5. DETECT-SECRETS - catches leaked credentials
-echo 'API_KEY = "sk-1234567890abcdef"' > /tmp/leaked.py  # pragma: allowlist secret
-uv run detect-secrets scan /tmp/leaked.py
-# Detects the hardcoded secret
 ```
 
-### Show what happens on git commit
+### 4. Catch a security issue with bandit
 
 ```bash
-# Make a bad change and try to commit
+echo 'import subprocess; subprocess.call(input())' > /tmp/unsafe.py
+uv run bandit /tmp/unsafe.py
+# B602: subprocess call with shell=True identified as a security risk
+```
+
+### 5. Catch a leaked secret with detect-secrets
+
+```bash
+echo 'API_KEY = "AKIAIOSFODNN7EXAMPLE"' > /tmp/leaked.py  # pragma: allowlist secret
+uv run detect-secrets scan /tmp/leaked.py
+# Detects the hardcoded AWS key pattern
+```
+
+### 6. Run ruff to catch lint errors
+
+```bash
+uv run ruff check src/ tests/
+# Should pass clean. To see what ruff catches, try:
+
+echo 'import os, sys, json' > /tmp/unused.py
+uv run ruff check /tmp/unused.py
+# F401: os, sys, json imported but unused
+```
+
+### 7. Try to commit bad code (hooks block it)
+
+```bash
 echo "import os, sys, json  # unused imports" >> src/rag_pipeline/config.py
 git add src/rag_pipeline/config.py
 git commit -m "test bad commit"
-# BLOCKED! ruff catches unused imports, black reformats
-# The commit is REJECTED until you fix it
-git checkout -- src/rag_pipeline/config.py  # undo the bad change
+# BLOCKED - ruff catches unused imports, black reformats
+# The commit is rejected until you fix the issues
+
+# Undo the bad change
+git checkout -- src/rag_pipeline/config.py
 ```
 
-> "Pre-commit hooks act as the bouncer at the door. Bad code doesn't get in. Period."
-
-### Cleanup (before switching branches)
+### 8. Run individual tools directly
 
 ```bash
-lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
-lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
+# Format all code
+uv run black src/ tests/
+
+# Lint with auto-fix
+uv run ruff check src/ tests/ --fix
+
+# Type check
+uv run mypy src/rag_pipeline/ --ignore-missing-imports
+
+# Security scan
+uv run bandit -r src/rag_pipeline/ -c pyproject.toml
 ```
 
 ---
 
-## The 6 Hooks Explained
+## Cleanup
 
-| Hook | What It Does | Why |
-|------|-------------|-----|
-| **black** | Auto-formats Python code | Consistent style, no debates about formatting |
-| **ruff** | Lints + sorts imports | Catches bugs, removes unused imports, fast (Rust) |
-| **mypy** | Static type checking | Catches type errors before runtime |
-| **bandit** | Security scanning | Finds common vulnerabilities (SQL injection, shell injection) |
-| **detect-secrets** | Scans for leaked credentials | Prevents API keys from being committed |
-| **pre-commit-hooks** | Trailing whitespace, YAML check, large files | Basic hygiene |
-
-### Why not just run these in CI?
-
-> "CI catches problems AFTER a push. Pre-commit catches them BEFORE a commit. The feedback loop is 2 seconds vs 5 minutes. Shift left = find bugs early = cheaper to fix."
+```bash
+rm -f /tmp/ugly.py /tmp/bad_types.py /tmp/unsafe.py /tmp/leaked.py
+```
 
 ---
 
-## Summary
+## Key Takeaways
 
-Pre-commit hooks automate code quality. Every commit runs black (formatting), ruff (linting), mypy (types), bandit (security), and detect-secrets (credentials). Bad code is physically blocked from entering the repo. This is 'shift left' - catching problems at the earliest possible moment.
+- **black** auto-formats code to a consistent style - no formatting debates in code review
+- **ruff** catches real bugs (unused imports, unreachable code) and is 10-100x faster than flake8
+- **mypy** finds type errors before runtime - wrong argument types, missing returns, None-safety
+- **bandit** catches security vulnerabilities - hardcoded passwords, shell injection, weak hashes
+- **detect-secrets** prevents API keys from entering the repo
+- Pre-commit hooks run on every `git commit` - bad code is blocked before it enters the repo
 
-**Next:** `git checkout 05-makefile` - One-command setup, test, lint, and CI simulation.
+**Next:** `git checkout 05-makefile` - one-command workflows for setup, testing, and CI simulation.
