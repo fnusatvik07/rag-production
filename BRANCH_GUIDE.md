@@ -25,6 +25,14 @@
 
 ## Commands to Run
 
+### Setup
+
+```bash
+# Kill any existing processes on the ports
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
+```
+
 ```bash
 # 1. Switch to this branch
 git checkout 03-testing
@@ -54,10 +62,19 @@ tests/
     └── test_rag_evals.py
 ```
 
+### Start the frontend (separate terminal)
+
+```bash
+cd frontend
+npm install
+npm run dev
+# Open http://localhost:5173
+```
+
 ### Run the tests
 
 ```bash
-# Unit tests — fast, no API keys needed (this is what you demo first)
+# Unit tests — fast, no API keys needed (demo these first)
 uv run pytest tests/unit/ -v
 # 32 passed in 0.09s
 
@@ -112,7 +129,7 @@ def mock_pipeline(monkeypatch):
 cat tests/unit/test_config.py
 ```
 
-> "Look — we test that Settings reads environment variables correctly, that defaults work, that validation catches errors. If anyone changes config.py, these tests catch breakage instantly."
+> "This tests that Settings reads environment variables correctly, that defaults work, that validation catches errors. If anyone changes config.py, these tests catch breakage instantly."
 
 ### Show RAG evaluations (unique to LLM apps)
 
@@ -120,7 +137,14 @@ cat tests/unit/test_config.py
 cat tests/evals/test_rag_evals.py
 ```
 
-> "Regular apps just test input → output. RAG apps need to evaluate QUALITY: Is the answer relevant? Does it use the context? Is it faithful to the sources? We use DeepEval with an LLM judge to score these."
+> "Regular apps just test input → output. RAG apps need to evaluate QUALITY: Is the answer relevant? Does it use the context? Is it faithful to the sources? DeepEval with an LLM judge scores these."
+
+### Cleanup (before switching branches)
+
+```bash
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
+```
 
 ---
 
@@ -135,7 +159,7 @@ cat tests/evals/test_rag_evals.py
 
 ---
 
-## What We Fixed
+## What This Branch Fixed
 
 | Before (Branches 00-02) | After (Branch 03) |
 |---|---|
@@ -148,6 +172,6 @@ cat tests/evals/test_rag_evals.py
 
 ## Teaching Summary
 
-> "Tests are your safety net. Unit tests are fast and free — run them constantly. Integration tests verify the real API. E2E tests verify the full pipeline. And for RAG apps, you need a special category: evaluations that measure answer QUALITY, not just correctness."
+> "Tests are the safety net. Unit tests are fast and free — run them constantly. Integration tests verify the real API. E2E tests verify the full pipeline. And for RAG apps, there is a special category: evaluations that measure answer QUALITY, not just correctness."
 
-**Next:** `git checkout 04-pre-commit-hooks` — We automate code quality with black, ruff, mypy, bandit, and detect-secrets.
+**Next:** `git checkout 04-pre-commit-hooks` — Automates code quality with black, ruff, mypy, bandit, and detect-secrets.
