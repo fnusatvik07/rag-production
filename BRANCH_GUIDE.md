@@ -2,7 +2,7 @@
 
 **Environment:** PROD
 **Previous Branch:** `15-llm-fallback-and-retry`
-**Next Branch:** None — this is the final branch!
+**Next Branch:** None - this is the final branch!
 **DEPLOY CHECKPOINT: Deploy PROD to AWS ECS Fargate**
 
 ---
@@ -11,16 +11,16 @@
 
 | File | What Changed |
 |------|-------------|
-| `src/rag_pipeline/streaming.py` | **NEW** — SSE streaming for real-time token delivery |
-| `src/rag_pipeline/cache.py` | **NEW** — Semantic query cache (cosine similarity, LRU, TTL) |
-| `src/rag_pipeline/queue.py` | **NEW** — Async ingestion queue (background thread, job tracking) |
+| `src/rag_pipeline/streaming.py` | **NEW** - SSE streaming for real-time token delivery |
+| `src/rag_pipeline/cache.py` | **NEW** - Semantic query cache (cosine similarity, LRU, TTL) |
+| `src/rag_pipeline/queue.py` | **NEW** - Async ingestion queue (background thread, job tracking) |
 | `src/rag_pipeline/api.py` | Added `/chat/stream`, `/cache/stats`, `/cache/clear`, `/ingestion/jobs` endpoints |
 | `src/rag_pipeline/config.py` | Added `cache_enabled`, `cache_max_size`, `cache_ttl_seconds`, `async_ingestion` |
-| `.github/workflows/deploy-prod.yml` | **NEW** — Production deploy with confirmation gate + CI check |
-| `infra/terraform/deploy.sh` | **NEW** — Terraform + Docker + ECS deploy script |
-| `tests/unit/test_streaming.py` | **NEW** — SSE format and token delivery tests |
-| `tests/unit/test_cache.py` | **NEW** — 14 tests for semantic cache |
-| `tests/unit/test_queue.py` | **NEW** — 9 tests for ingestion queue |
+| `.github/workflows/deploy-prod.yml` | **NEW** - Production deploy with confirmation gate + CI check |
+| `infra/terraform/deploy.sh` | **NEW** - Terraform + Docker + ECS deploy script |
+| `tests/unit/test_streaming.py` | **NEW** - SSE format and token delivery tests |
+| `tests/unit/test_cache.py` | **NEW** - 14 tests for semantic cache |
+| `tests/unit/test_queue.py` | **NEW** - 9 tests for ingestion queue |
 
 ---
 
@@ -71,7 +71,7 @@ data: {"done": true, "model": "gpt-4o-mini", "provider": "openai"}
 cat src/rag_pipeline/streaming.py
 ```
 
-> "SSE (Server-Sent Events) delivers tokens as they are generated. The user sees the answer building in real-time instead of waiting 3-5 seconds for the full response. Same pattern ChatGPT uses."
+SSE (Server-Sent Events) delivers tokens as they are generated. The user sees the answer building in real-time instead of waiting 3-5 seconds for the full response. Same pattern ChatGPT uses.
 
 ### Semantic Cache Demo
 
@@ -102,7 +102,7 @@ curl http://localhost:8000/api/v1/cache/stats | python -m json.tool
 cat src/rag_pipeline/cache.py
 ```
 
-> "Traditional caches match exact strings. The semantic cache matches by MEANING — 'What is ML?' and 'Explain ML' hit the same cache entry. This saves LLM costs and improves latency."
+Traditional caches match exact strings. The semantic cache matches by MEANING - "What is ML?" and "Explain ML" hit the same cache entry. This saves LLM costs and improves latency.
 
 ### Async Ingestion Queue Demo
 
@@ -126,7 +126,7 @@ curl http://localhost:8000/api/v1/ingestion/jobs | python -m json.tool
 cat src/rag_pipeline/queue.py
 ```
 
-> "Ingestion is slow (PDF parsing + chunking + embedding). Without a queue, the user waits 30 seconds for the upload to finish. With the async queue, the upload returns immediately with a job ID, and processing happens in the background."
+Ingestion is slow (PDF parsing + chunking + embedding). Without a queue, the user waits 30 seconds for the upload to finish. With the async queue, the upload returns immediately with a job ID, and processing happens in the background.
 
 ### Production Deploy Workflow
 
@@ -134,7 +134,7 @@ cat src/rag_pipeline/queue.py
 cat .github/workflows/deploy-prod.yml
 ```
 
-> "Production deploys require typing 'deploy' to confirm, CI must have passed, and the GitHub environment has an approval gate. Multiple humans must approve before code reaches production."
+Production deploys require typing "deploy" to confirm, CI must have passed, and the GitHub environment has an approval gate. Multiple humans must approve before code reaches production.
 
 ### Start the Frontend
 
@@ -190,7 +190,7 @@ aws ecs update-service --cluster documind-prod --service documind --force-new-de
 aws ecs wait services-stable --cluster documind-prod --services documind
 
 # Option 3: GitHub Actions (recommended for real prod)
-# Go to GitHub → Actions → Deploy to Production → Run workflow → type "deploy"
+# Go to GitHub -> Actions -> Deploy to Production -> Run workflow -> type "deploy"
 ```
 
 ### Verify production
@@ -215,7 +215,7 @@ terraform destroy -var-file=env/prod.tfvars
 ## The Final Architecture
 
 ```
-User → ALB (HTTPS) → ECS Fargate (2 tasks)
+User -> ALB (HTTPS) -> ECS Fargate (2 tasks)
                         ├── FastAPI + Uvicorn
                         ├── Auth (JWT/API Key)
                         ├── Guardrails (injection/PII)
@@ -223,7 +223,7 @@ User → ALB (HTTPS) → ECS Fargate (2 tasks)
                         ├── RAG Pipeline
                         │   ├── Embedder (OpenAI ada-002)
                         │   ├── Vector Store (Zilliz Cloud)
-                        │   └── Generator (FallbackChain: OpenAI → Anthropic → Local)
+                        │   └── Generator (FallbackChain: OpenAI -> Anthropic -> Local)
                         ├── Async Queue (background ingestion)
                         ├── SSE Streaming
                         ├── Prometheus Metrics (/metrics)
@@ -232,8 +232,8 @@ User → ALB (HTTPS) → ECS Fargate (2 tasks)
 
 ---
 
-## Teaching Summary
+## Summary
 
-> "This is it. The project started with a prototype that had zero production features. Now it has: structured logging, 237 tests, pre-commit hooks, Docker, CI/CD, auth, security guardrails, load testing, Prometheus metrics, LangSmith tracing, secrets management, Terraform IaC, multi-provider fallback with circuit breakers, SSE streaming, semantic caching, async ingestion, and production deploy with approval gates. Deployed across 3 clouds: Azure (DEV), GCP (QA), AWS (STAGING + PROD). That is what production-grade looks like."
+This is the final branch. The project started with a prototype that had zero production features. Now it has: structured logging, 237 tests, pre-commit hooks, Docker, CI/CD, auth, security guardrails, load testing, Prometheus metrics, LangSmith tracing, secrets management, Terraform IaC, multi-provider fallback with circuit breakers, SSE streaming, semantic caching, async ingestion, and production deploy with approval gates. Deployed across 3 clouds: Azure (DEV), GCP (QA), AWS (STAGING + PROD). That is what production-grade looks like.
 
 **This is the final branch. The `main` branch contains all of this merged together.**
