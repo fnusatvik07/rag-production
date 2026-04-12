@@ -21,6 +21,14 @@
 
 ## Commands to Run
 
+### Setup
+
+```bash
+# Kill any existing processes on the ports
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
+```
+
 ```bash
 # 1. Switch to this branch
 git checkout 01-config-and-structure
@@ -33,6 +41,15 @@ git diff 00-prototype..01-config-and-structure --stat
 
 # 4. Compare the OLD config vs NEW config side by side
 git diff 00-prototype..01-config-and-structure -- src/rag_pipeline/config.py
+```
+
+### Start the frontend (separate terminal)
+
+```bash
+cd frontend
+npm install
+npm run dev
+# Open http://localhost:5173
 ```
 
 ### Show the NEW config to students
@@ -75,7 +92,7 @@ class Environment(str, Enum):
     prod = "prod"
 ```
 
-> "Now the app KNOWS what environment it's in. We can change behavior based on this — logging format, auth enforcement, debug mode."
+> "Now the app KNOWS what environment it's in. Behavior can change based on this — logging format, auth enforcement, debug mode."
 
 ### Show the custom exceptions
 
@@ -107,7 +124,7 @@ v1 = APIRouter(prefix="/api/v1")
 @v1.get("/documents")     # was: @app.get("/documents")
 ```
 
-> "All endpoints now live under `/api/v1/`. When we need breaking changes later, we add `/api/v2/` alongside — existing clients keep working."
+> "All endpoints now live under `/api/v1/`. When breaking changes are needed later, add `/api/v2/` alongside — existing clients keep working."
 
 ### Start the app and verify
 
@@ -128,9 +145,16 @@ APP_ENV=prod uv run uvicorn rag_pipeline.api:app --port 8000
 # Now settings.app_env == Environment.prod
 ```
 
+### Cleanup (before switching branches)
+
+```bash
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
+```
+
 ---
 
-## What We Fixed From Branch 00
+## What This Branch Fixed From Branch 00
 
 | Problem in Branch 00 | How Branch 01 Fixes It |
 |---|---|
@@ -155,6 +179,6 @@ APP_ENV=prod uv run uvicorn rag_pipeline.api:app --port 8000
 
 ## Teaching Summary
 
-> "The first thing you do when going to production: externalize and validate your config. Never hardcode, never trust raw environment variables. Pydantic-settings gives you type safety, environment awareness, and fail-fast validation for free."
+> "The first step toward production: externalize and validate the config. Never hardcode, never trust raw environment variables. Pydantic-settings provides type safety, environment awareness, and fail-fast validation for free."
 
-**Next:** `git checkout 02-logging-and-error-handling` — We add structured JSON logging, request IDs, and correlation.
+**Next:** `git checkout 02-logging-and-error-handling` — Adds structured JSON logging, request IDs, and correlation.
