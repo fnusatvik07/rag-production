@@ -11,49 +11,123 @@
 | **FastAPI exception handlers** | Registered handlers that map each custom exception to HTTP status codes (404, 500, 503) | Endpoints shouldn't have `try/except` blocks everywhere. Exception handlers centralize error-to-HTTP mapping. If `VectorStoreError` is raised anywhere in the stack, it automatically becomes a `503 Service Unavailable` — no manual catching needed. |
 | **API versioning (`/api/v1/`)** | Moved all endpoints to `/api/v1/` using `APIRouter`. Health stays at `/api/health` (unversioned). | Once clients depend on your API, you can't change response shapes without breaking them. Versioning (`/v1/`) lets you introduce `/v2/` later with breaking changes while `/v1/` stays stable. Health is unversioned because monitoring tools and load balancers expect a fixed path that never changes. |
 | **Frontend updated** | Changed `api/client.ts` `BASE` from `/api` to `/api/v1` | Frontend must match the backend's new versioned paths. Health is hardcoded to `/api/health` since it's the one unversioned endpoint. |
-| **Render deployment config** | Added `render.yaml` (blueprint) and `build.sh` (build script) | This is the first step toward real deployment. Render reads `render.yaml` to know how to build and run the app — no manual dashboard clicking needed. See "How Render Deployment Works" below. |
-| **Dependencies** | Added `pydantic-settings>=2.0` to `pyproject.toml` | Required for the new config system. Declared in `pyproject.toml` so `pip install -e .` picks it up everywhere — local dev, CI, and Render builds. |
+| **Render deployment** | Added `render.yaml` (blueprint), `build.sh` (build script), and SPA serving in FastAPI | This is how the app actually gets deployed. See detailed breakdown below. |
+| **Dependencies** | Added `pydantic-settings>=2.0` to `pyproject.toml` | Required for the new config system. Declared in `pyproject.toml` so `uv pip install -e .` picks it up everywhere — local dev, CI, and Render builds. |
 | **`.env.example` updated** | Added `APP_ENV=dev` | New developers and deployment platforms need to know this variable exists. `.env.example` is the single source of truth for "what env vars does this app need?" |
+
+---
 
 ### How Render deployment works
 
-Render is a PaaS (like Heroku) — no Docker needed. Here's the flow:
+Render is a PaaS (like Heroku) — no Docker needed. We deploy a **single service** that serves both the API and the React frontend.
+
+#### The deploy flow
 
 ```
-git push → Render detects push → reads render.yaml → runs build.sh → starts the app
+git push
+  → Render detects the push (webhook)
+  → Reads render.yaml to know what to do
+  → Runs build.sh (install deps + build frontend)
+  → Starts uvicorn (the start command)
+  → Pings /api/health
+  → If healthy → deploy is live
+  → If unhealthy → automatic rollback to previous version
 ```
 
-**Step by step:**
+#### `render.yaml` — the blueprint (line by line)
 
-1. **Connect repo to Render** — Go to [render.com](https://render.com) → New → Blueprint → point it at the GitHub repo (`fnusatvik07/rag-sdlc`). Render reads `render.yaml` automatically.
+This is the only file Render needs. It replaces all manual dashboard configuration.
 
-2. **`render.yaml` tells Render everything:**
+```yaml
+services:
+  - type: web                    # This is an HTTP service (not a worker/cron)
+    name: documind-api           # Service name shown in Render dashboard
+    runtime: python              # Use Render's native Python — no Docker needed
+    buildCommand: ./build.sh     # Script that runs on every deploy
+    startCommand: uvicorn rag_pipeline.api:app --host 0.0.0.0 --port $PORT
+    #             ↑ $PORT is injected by Render automatically (not 8000 or 9090)
+    envVars:
+      # --- Secrets: sync:false means "must be set manually in dashboard" ---
+      - key: OPENAI_API_KEY
+        sync: false              # Never in git. Set once in Render dashboard.
+      - key: MILVUS_URI
+        sync: false
+      - key: MILVUS_TOKEN
+        sync: false
+      # --- Non-secrets: auto-set on every deploy ---
+      - key: APP_ENV
+        value: dev               # Our pydantic Environment enum reads this
+      - key: PYTHON_VERSION
+        value: "3.11.9"          # Tells Render which Python to provision
+    healthCheckPath: /api/health # Render pings this after deploy. Non-200 = rollback.
+```
 
-   | Field | Value | What it does |
-   |-------|-------|-------------|
-   | `type: web` | Web service | Render knows this is an HTTP server, not a background worker |
-   | `runtime: python` | Python runtime | Render provisions a Python environment (no Docker) |
-   | `buildCommand: ./build.sh` | Build step | Runs on every deploy — installs deps + builds frontend |
-   | `startCommand` | `uvicorn rag_pipeline.api:app --host 0.0.0.0 --port $PORT` | How to start the server. `$PORT` is injected by Render automatically |
-   | `envVars` with `sync: false` | Secret env vars | Tells Render "these are required but must be set manually in the dashboard" — never committed to git |
-   | `envVars` with `value` | Non-secret defaults | `APP_ENV=dev` and `PYTHON_VERSION=3.11.9` are set automatically |
-   | `healthCheckPath: /api/health` | Health check | Render pings this endpoint after deploy. If it returns non-200, the deploy is rolled back |
+| Field | What it does | Why |
+|-------|-------------|-----|
+| `type: web` | Tells Render this is an HTTP server | Gets a public URL, load balancing, TLS |
+| `runtime: python` | Native Python environment, no Docker | Simpler for DEV env — Docker comes in Branch 6 |
+| `buildCommand` | Runs `./build.sh` on every deploy | Installs all deps, builds React into static files |
+| `startCommand` | Starts uvicorn with `$PORT` | Render injects its own port via `$PORT` — we never hardcode it |
+| `sync: false` | Secret env vars | Render knows these are required but won't look for values in the YAML — you set them once in the web dashboard |
+| `value: dev` | Non-secret defaults | Auto-set on every deploy, no manual config needed |
+| `healthCheckPath` | Post-deploy health check | If `/api/health` returns non-200 after deploy, Render **automatically rolls back** to the last working version |
 
-3. **`build.sh` runs on every deploy:**
-   ```bash
-   pip install --upgrade pip
-   pip install -e .              # Installs Python deps from pyproject.toml
-   cd frontend && npm install && npm run build   # Builds React frontend
-   ```
+#### `build.sh` — what runs on every deploy
 
-4. **Auto-deploy trigger** — Once connected, every `git push` to the linked branch auto-triggers a new deploy. No manual action needed.
+```bash
+#!/usr/bin/env bash
+set -o errexit                        # Stop on any error
 
-5. **Secrets setup (one-time)** — In Render dashboard → Environment, set:
+pip install uv                        # Install uv (fast package manager)
+uv pip install -e . --system          # Install Python deps from pyproject.toml
+
+cd frontend
+npm install                           # Install React/TypeScript deps
+npm run build                         # Build React → frontend/dist/
+cd ..
+```
+
+| Step | What happens | Why |
+|------|-------------|-----|
+| `pip install uv` | Gets uv onto Render's Python runtime | Render only has pip by default. uv is 10-100x faster for dep resolution. |
+| `uv pip install -e . --system` | Installs all Python packages from `pyproject.toml` | `--system` because Render doesn't use a venv. `-e .` installs our package in editable mode. |
+| `npm install` | Installs React/TS dependencies | Needed to build the frontend |
+| `npm run build` | Compiles React app → `frontend/dist/` | Produces static HTML/JS/CSS files |
+
+#### How the frontend gets served (no separate hosting)
+
+**Local dev:** Vite runs on `:5173` and proxies `/api/*` to the backend on `:9090`. Two servers.
+
+**On Render:** There's no Vite. FastAPI serves everything from a single process:
+
+```
+Request comes in
+  ├── /api/health          → health endpoint (unversioned)
+  ├── /api/v1/*            → versioned API endpoints
+  ├── /assets/*            → static JS/CSS from frontend/dist/assets/
+  └── anything else (/)    → frontend/dist/index.html (React SPA handles routing)
+```
+
+This is done by the SPA catch-all at the bottom of `api.py`:
+- `app.mount("/assets", StaticFiles(...))` serves JS/CSS bundles
+- `@app.get("/{full_path:path}")` catches everything else and returns `index.html`
+- This only activates when `frontend/dist/` exists (i.e., after `npm run build`)
+- In local dev, `frontend/dist/` doesn't exist, so this code is skipped entirely
+
+#### One-time setup on Render
+
+1. Go to [render.com](https://render.com) → **New** → **Blueprint**
+2. Connect the GitHub repo (`fnusatvik07/rag-sdlc`)
+3. Render auto-reads `render.yaml` and creates the service
+4. Go to **Environment** → set the three secrets:
    - `OPENAI_API_KEY` — your OpenAI key
    - `MILVUS_URI` — your Zilliz Cloud endpoint
    - `MILVUS_TOKEN` — your Zilliz API token
+5. First deploy triggers automatically
 
-   These are marked `sync: false` in `render.yaml` meaning "required, but don't store in git."
+After that, every `git push` = automatic redeploy. No manual action.
+
+---
 
 ### Files changed
 
@@ -61,12 +135,12 @@ git push → Render detects push → reads render.yaml → runs build.sh → sta
 |------|--------|
 | `src/rag_pipeline/config.py` | Rewritten: dataclass → pydantic-settings `BaseSettings` + `Environment` enum |
 | `src/rag_pipeline/exceptions.py` | **NEW** — Custom exception classes |
-| `src/rag_pipeline/api.py` | `APIRouter` with `/api/v1` prefix, exception handlers, health stays unversioned |
+| `src/rag_pipeline/api.py` | `APIRouter` with `/api/v1` prefix, exception handlers, health stays unversioned, SPA static file serving |
 | `frontend/src/api/client.ts` | `BASE` changed to `/api/v1`, health hardcoded to `/api/health` |
 | `pyproject.toml` | Added `pydantic-settings>=2.0` dependency |
 | `.env.example` | Added `APP_ENV=dev` |
 | `render.yaml` | **NEW** — Render deployment blueprint |
-| `build.sh` | **NEW** — Render build script |
+| `build.sh` | **NEW** — Render build script (uses uv) |
 | `TASKS.md` | **NEW** — This file |
 
 ### Verification
@@ -77,3 +151,4 @@ git push → Render detects push → reads render.yaml → runs build.sh → sta
 - `/api/v1/chat` returns answers with sources (full pipeline working)
 - Frontend TypeScript compiles with zero errors
 - Frontend production build succeeds
+- SPA catch-all serves `index.html` when `frontend/dist/` exists

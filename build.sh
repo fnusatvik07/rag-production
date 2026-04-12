@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
+# Render build script — runs on every git push
 set -o errexit
 
-pip install --upgrade pip
-pip install -e .
+# Install uv (fast Python package manager) then install backend deps
+pip install uv
+uv pip install -e . --system
 
-# Build frontend static assets
+# Build frontend static assets (served by FastAPI in deployed environments)
 cd frontend
 npm install
 npm run build

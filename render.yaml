@@ -1,3 +1,18 @@
+# Render Blueprint — auto-deploys on every git push to the connected branch.
+#
+# How it works:
+#   1. Connect this repo on render.com → New → Blueprint
+#   2. Render reads this file and creates the service automatically
+#   3. Set secrets (OPENAI_API_KEY, MILVUS_URI, MILVUS_TOKEN) in the dashboard
+#   4. Every git push triggers: build.sh → start uvicorn → health check
+#   5. If health check fails, Render rolls back to the previous working deploy
+#
+# What gets deployed:
+#   - Single web service running FastAPI
+#   - build.sh installs Python deps (via uv) + builds React frontend
+#   - FastAPI serves both the API (/api/*) and the React app (all other routes)
+#   - No Docker needed — Render's native Python runtime handles everything
+
 services:
   - type: web
     name: documind-api
@@ -5,12 +20,14 @@ services:
     buildCommand: ./build.sh
     startCommand: uvicorn rag_pipeline.api:app --host 0.0.0.0 --port $PORT
     envVars:
+      # --- Secrets (set manually in Render dashboard, never in git) ---
       - key: OPENAI_API_KEY
         sync: false
       - key: MILVUS_URI
         sync: false
       - key: MILVUS_TOKEN
         sync: false
+      # --- Non-secrets (auto-set) ---
       - key: APP_ENV
         value: dev
       - key: PYTHON_VERSION
