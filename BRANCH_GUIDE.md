@@ -10,8 +10,8 @@
 
 | File | What Changed |
 |------|-------------|
-| `src/rag_pipeline/logging_config.py` | **NEW** — structlog setup: pretty in dev, JSON in prod |
-| `src/rag_pipeline/middleware.py` | **NEW** — Request ID middleware (UUID per request, X-Request-ID header) |
+| `src/rag_pipeline/logging_config.py` | **NEW** - structlog setup: pretty in dev, JSON in prod |
+| `src/rag_pipeline/middleware.py` | **NEW** - Request ID middleware (UUID per request, X-Request-ID header) |
 | `src/rag_pipeline/api.py` | Added middleware registration, startup logging setup |
 | `src/rag_pipeline/pipeline.py` | Added `logger` calls throughout ingest/ask/health |
 | `pyproject.toml` | Added `structlog` dependency |
@@ -52,24 +52,24 @@ npm run dev
 ### Show the environment-aware logging
 
 ```bash
-# DEV mode — pretty colored output (human-readable)
+# DEV mode - pretty colored output (human-readable)
 uv run uvicorn rag_pipeline.api:app --port 8000 --reload
 # Then hit: curl http://localhost:8000/api/health
 ```
 
-Students see colorized output like:
+Users see colorized output like:
 ```
 2024-04-12 10:30:15 [info] request_started  [rag_pipeline.middleware] method=GET path=/api/health request_id=a3f2b1c9d4e5
 2024-04-12 10:30:15 [info] request_completed [rag_pipeline.middleware] method=GET path=/api/health status=200 duration_ms=12.3 request_id=a3f2b1c9d4e5
 ```
 
 ```bash
-# PROD mode — JSON lines (machine-parseable for log aggregators)
+# PROD mode - JSON lines (machine-parseable for log aggregators)
 APP_ENV=prod uv run uvicorn rag_pipeline.api:app --port 8000
 # Then hit: curl http://localhost:8000/api/health
 ```
 
-Students see JSON:
+Users see JSON:
 ```json
 {"event":"request_started","method":"GET","path":"/api/health","request_id":"a3f2b1c9d4e5","timestamp":"2024-04-12T10:30:15Z","level":"info","logger":"rag_pipeline.middleware"}
 ```
@@ -85,12 +85,12 @@ cat src/rag_pipeline/middleware.py
 Key things to point out:
 
 ```python
-class RequestIdMiddleware(BaseHTTPMiddleware):
+session RequestIdMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
         # 1. Read existing ID from header (load balancer) or generate new one
         request_id = request.headers.get("x-request-id", uuid.uuid4().hex[:12])
 
-        # 2. Bind to structlog — ALL logs in this request automatically get it
+        # 2. Bind to structlog - ALL logs in this request automatically get it
         structlog.contextvars.bind_contextvars(request_id=request_id)
 
         # 3. Time the request
@@ -155,7 +155,7 @@ grep "a3f2b1c9d4e5" /var/log/app.log
 | Feature | `logging` (stdlib) | `structlog` |
 |---|---|---|
 | Key-value context | Manual string formatting | Native: `logger.info("event", key=value)` |
-| Request correlation | Thread-local hacks | `contextvars` — async-safe |
+| Request correlation | Thread-local hacks | `contextvars` - async-safe |
 | JSON output | Requires custom formatter | Built-in `JSONRenderer` |
 | Per-env formatting | Write it yourself | One-line toggle (dev vs prod) |
 
@@ -163,14 +163,14 @@ grep "a3f2b1c9d4e5" /var/log/app.log
 
 ## What's Still Missing
 
-- No tests yet (Branch 03) — "How to verify logging doesn't break the API?"
-- No pre-commit hooks (Branch 04) — "What ensures code quality?"
-- No Docker (Branch 06) — "Where do logs go in production?"
+- No tests yet (Branch 03) - "How to verify logging doesn't break the API?"
+- No pre-commit hooks (Branch 04) - "What ensures code quality?"
+- No Docker (Branch 06) - "Where do logs go in production?"
 
 ---
 
-## Teaching Summary
+## Summary
 
-> "If it's not logged, it didn't happen. Structured logging with request IDs enables tracing any request through every layer of the system. JSON output in prod means the log aggregator can search, filter, and alert on specific fields."
+If it's not logged, it didn't happen. Structured logging with request IDs enables tracing any request through every layer of the system. JSON output in prod means the log aggregator can search, filter, and alert on specific fields.
 
-**Next:** `git checkout 03-testing` — Adds unit tests, integration tests, and RAG-specific evaluations.
+**Next:** `git checkout 03-testing` - Adds unit tests, integration tests, and RAG-specific evaluations.
