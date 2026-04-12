@@ -28,14 +28,27 @@
 git checkout 10-load-testing
 uv sync
 
+# Kill any existing processes on the ports
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
+
 # 2. See what changed
 git diff 09-security-and-guardrails..10-load-testing --stat
+```
+
+### Start the frontend (separate terminal)
+
+```bash
+cd frontend
+npm install
+npm run dev
+# Open http://localhost:5173
 ```
 
 ### Run Locust load tests (Python-based, web UI)
 
 ```bash
-# Start your app first
+# Start the app first
 uv run uvicorn rag_pipeline.api:app --port 8000 &
 
 # Run Locust with web UI
@@ -82,6 +95,13 @@ cat tests/load/k6_load_test.js
 | Thresholds | Manual | Built-in SLA checks |
 | Best for | Exploratory testing | CI/CD gates |
 
+### Cleanup (before switching branches)
+
+```bash
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
+```
+
 ---
 
 ## DEPLOY QA TO GCP
@@ -100,7 +120,7 @@ gcloud auth login
 # Create/select a project
 gcloud projects create documind-qa --name="DocuMind QA" 2>/dev/null
 gcloud config set project documind-qa
-# Or use existing: gcloud config set project YOUR_PROJECT_ID
+# Or use existing: gcloud config set project THE_PROJECT_ID
 
 # Enable billing (required for Cloud Run)
 # Go to https://console.cloud.google.com/billing
@@ -122,7 +142,7 @@ chmod +x infra/gcp/deploy.sh
 This runs 6 steps:
 1. Enables GCP APIs (Cloud Run, Artifact Registry, Cloud Build, Secret Manager)
 2. Creates Artifact Registry repository
-3. Builds container with Cloud Build (no local Docker needed!)
+3. Builds container with Cloud Build (no local Docker needed)
 4. Creates secrets in Secret Manager
 5. Deploys to Cloud Run
 6. Gets the service URL
