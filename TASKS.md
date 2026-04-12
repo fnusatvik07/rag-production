@@ -1,5 +1,72 @@
 # Branch Tasks
 
+## `08-auth`
+
+### What was done and why
+
+| Change | What | Why it matters |
+|--------|------|----------------|
+| **JWT authentication** | Login endpoint issues signed JWT tokens (HS256, configurable expiry) | Stateless auth — no server-side sessions. Token contains username and role, verified cryptographically on each request. Standard for SPAs and mobile apps. |
+| **API key authentication** | `X-API-Key` header for service-to-service calls | Simpler than JWT for scripts, CI pipelines, and automated clients. Keys are configured in env vars with role assignments (e.g., `key123:admin`). |
+| **Role-based access control** | 3 roles: `admin` (full access), `user` (read + chat), `readonly` (list only) | Not all users should be able to delete documents or manage users. Roles map to least-privilege access. Delete = admin only. Upload/chat = user+. List = any authenticated user. |
+| **Toggle via AUTH_ENABLED** | `AUTH_ENABLED=false` (default) skips all auth checks | Auth is opt-in. Dev environment works without tokens. QA/staging/prod enable it. No code changes needed — just flip the env var. Existing tests pass without modification. |
+| **Auth endpoints** | `POST /auth/login`, `POST /auth/register`, `GET /auth/me` | Login returns JWT. Register creates users (admin-only). Me returns current user info from token. Standard auth API surface. |
+| **In-memory user store** | Default admin user seeded on first login attempt | Demo-friendly — works out of the box. Replace with database in production (Branch 14+). Default: `admin`/`admin123`. |
+| **bcrypt password hashing** | Passwords stored as bcrypt hashes, never plaintext | Industry standard. Even if the user store is compromised, passwords can't be reversed. Uses `bcrypt` library directly (passlib has compatibility issues with bcrypt>=5). |
+| **23 new tests** | 11 unit (roles, JWT, password hashing, user management) + 12 integration (login, protected endpoints, API keys, RBAC) | Full coverage: valid/invalid login, token-protected access, API key auth, role enforcement (readonly can't delete), health always accessible. |
+
+### Endpoint protection map
+
+| Endpoint | Role Required | Auth Disabled |
+|----------|--------------|---------------|
+| `GET /api/health` | None (always open) | Open |
+| `POST /api/v1/auth/login` | None | Open |
+| `POST /api/v1/auth/register` | admin | Open |
+| `GET /api/v1/auth/me` | any authenticated | Open |
+| `GET /api/v1/documents` | any authenticated | Open |
+| `POST /api/v1/documents/upload` | user+ | Open |
+| `DELETE /api/v1/documents/{id}` | admin | Open |
+| `GET /api/v1/documents/{id}/file` | any authenticated | Open |
+| `POST /api/v1/chat` | user+ | Open |
+| `POST /api/v1/suggestions` | user+ | Open |
+| `POST /api/v1/documents/{id}/insights` | user+ | Open |
+
+### How to use
+
+```bash
+# Enable auth (add to .env)
+AUTH_ENABLED=true
+JWT_SECRET=your-secret-key-here
+
+# Login and get token
+curl -X POST http://localhost:8000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username": "admin", "password": "admin123"}'  # pragma: allowlist secret
+
+# Use token
+curl http://localhost:8000/api/v1/documents \
+  -H "Authorization: Bearer <token>"
+
+# Or use API key
+curl http://localhost:8000/api/v1/documents \
+  -H "X-API-Key: your-key"
+```
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `src/rag_pipeline/auth.py` | **NEW** — JWT, API key auth, RBAC, password hashing, user store |
+| `src/rag_pipeline/config.py` | Added auth settings (jwt_secret, jwt_algorithm, jwt_expiry_minutes, api_keys, auth_enabled) |
+| `src/rag_pipeline/api.py` | Auth endpoints, conditional auth dependencies on all protected routes |
+| `.env.example` | Added auth config documentation |
+| `tests/unit/test_auth.py` | **NEW** — 11 unit tests |
+| `tests/integration/test_auth_api.py` | **NEW** — 12 integration tests |
+| `tests/integration/test_api.py` | Added `_disable_auth` fixture for test isolation |
+| `pyproject.toml` | Added python-jose, bcrypt dependencies |
+
+---
+
 ## `07-ci-cd`
 
 ### What was done and why

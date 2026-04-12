@@ -3,7 +3,13 @@
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from rag_pipeline.api import app
+from rag_pipeline.api import app, settings
+
+
+@pytest.fixture(autouse=True)
+def _disable_auth(monkeypatch):
+    """Auth is disabled for these tests (tested separately in test_auth_api.py)."""
+    monkeypatch.setattr(settings, "auth_enabled", False)
 
 
 @pytest.fixture

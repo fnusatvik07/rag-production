@@ -35,6 +35,13 @@ class Settings(BaseSettings):
     chunk_overlap_tokens: int = 80
     top_k: int = 5
 
+    # Auth
+    jwt_secret: str = "change-me-in-production"
+    jwt_algorithm: str = "HS256"
+    jwt_expiry_minutes: int = 60
+    api_keys: list[str] = []  # Format: ["key1:admin", "key2:user"]
+    auth_enabled: bool = False  # Toggle auth on/off per environment
+
     @field_validator("milvus_token", mode="before")
     @classmethod
     def _milvus_token_fallback(cls, v: str) -> str:

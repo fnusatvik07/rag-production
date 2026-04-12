@@ -9,12 +9,24 @@ from pathlib import Path
 from typing import Any
 
 import structlog
-from fastapi import APIRouter, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel
 from pypdf import PdfReader
 
+from rag_pipeline.auth import (
+    Role,
+    TokenData,
+    TokenResponse,
+    UserCreate,
+    UserInfo,
+    authenticate_user,
+    create_access_token,
+    create_user,
+    get_current_user,
+)
 from rag_pipeline.config import Settings
 from rag_pipeline.exceptions import (
     ConfigurationError,
@@ -155,8 +167,55 @@ class SuggestionsRequest(BaseModel):
     doc_ids: list[str] | None = None
 
 
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
 # ---------------------------------------------------------------------------
-# Health endpoint (unversioned — standard practice)
+# Auth-aware dependencies — no-op when AUTH_ENABLED=false
+# ---------------------------------------------------------------------------
+
+
+async def _optional_auth(request: Request) -> TokenData | None:
+    """Skip auth entirely when disabled; otherwise require any authenticated user."""
+    if not settings.auth_enabled:
+        return None
+    return await get_current_user(
+        api_key=request.headers.get("x-api-key"),
+        bearer=(
+            HTTPAuthorizationCredentials(
+                scheme="Bearer",
+                credentials=request.headers.get("authorization", "")
+                .removeprefix("Bearer ")
+                .strip(),
+            )
+            if request.headers.get("authorization")
+            else None
+        ),
+    )
+
+
+async def _optional_admin(request: Request) -> TokenData | None:
+    if not settings.auth_enabled:
+        return None
+    user = await _optional_auth(request)
+    if user and user.role != Role.admin:
+        raise HTTPException(403, f"Admin required, your role: {user.role.value}")
+    return user
+
+
+async def _optional_user(request: Request) -> TokenData | None:
+    if not settings.auth_enabled:
+        return None
+    user = await _optional_auth(request)
+    if user and user.role not in (Role.admin, Role.user):
+        raise HTTPException(403, f"User role required, your role: {user.role.value}")
+    return user
+
+
+# ---------------------------------------------------------------------------
+# Health endpoint (unversioned — standard practice, no auth)
 # ---------------------------------------------------------------------------
 
 
@@ -177,13 +236,47 @@ def health():
 v1 = APIRouter(prefix="/api/v1")
 
 
+# ---------------------------------------------------------------------------
+# Auth endpoints (always available, even when auth is disabled)
+# ---------------------------------------------------------------------------
+
+
+@v1.post("/auth/login", response_model=TokenResponse)
+def login(req: LoginRequest):
+    user = authenticate_user(req.username, req.password)
+    if not user:
+        raise HTTPException(401, "Invalid username or password")
+    token = create_access_token({"sub": user["username"], "role": user["role"].value})
+    return TokenResponse(
+        access_token=token,
+        expires_in=settings.jwt_expiry_minutes * 60,
+    )
+
+
+@v1.post("/auth/register", response_model=UserInfo)
+def register(req: UserCreate, _user: TokenData | None = Depends(_optional_admin)):
+    return create_user(req.username, req.password, req.role)
+
+
+@v1.get("/auth/me", response_model=UserInfo)
+def me(user: TokenData = Depends(get_current_user)):
+    return UserInfo(username=user.sub, role=user.role)
+
+
+# ---------------------------------------------------------------------------
+# Document endpoints
+# ---------------------------------------------------------------------------
+
+
 @v1.get("/documents")
-def list_documents():
+def list_documents(_user: TokenData | None = Depends(_optional_auth)):
     return _load_metadata()
 
 
 @v1.post("/documents/upload")
-async def upload_document(file: UploadFile = File(...)):
+async def upload_document(
+    file: UploadFile = File(...), _user: TokenData | None = Depends(_optional_user)
+):
     logger.info("upload_started", filename=file.filename)
     ext = Path(file.filename or "").suffix.lower()
     if ext not in ALLOWED_EXTENSIONS:
@@ -249,7 +342,7 @@ async def upload_document(file: UploadFile = File(...)):
 
 
 @v1.delete("/documents/{doc_id}")
-def delete_document(doc_id: str):
+def delete_document(doc_id: str, _user: TokenData | None = Depends(_optional_admin)):
     meta = _load_metadata()
     meta["documents"] = [d for d in meta["documents"] if d["id"] != doc_id]
     _save_metadata(meta)
@@ -257,7 +350,7 @@ def delete_document(doc_id: str):
 
 
 @v1.get("/documents/{doc_id}/file")
-def get_document_file(doc_id: str):
+def get_document_file(doc_id: str, _user: TokenData | None = Depends(_optional_auth)):
     doc = _find_doc(doc_id)
     if not doc:
         raise HTTPException(404, "Document not found")
@@ -276,7 +369,9 @@ def get_document_file(doc_id: str):
 
 
 @v1.get("/documents/by-doc-id/{milvus_doc_id}/file")
-def get_document_file_by_milvus_doc_id(milvus_doc_id: str):
+def get_document_file_by_milvus_doc_id(
+    milvus_doc_id: str, _user: TokenData | None = Depends(_optional_auth)
+):
     doc = _find_doc_by_milvus_doc_id(milvus_doc_id)
     if not doc:
         raise HTTPException(404, "Document not found")
@@ -295,7 +390,7 @@ def get_document_file_by_milvus_doc_id(milvus_doc_id: str):
 
 
 @v1.post("/chat")
-def chat(req: ChatRequest):
+def chat(req: ChatRequest, _user: TokenData | None = Depends(_optional_user)):
     logger.info("chat_started", question_len=len(req.question), scoped_docs=len(req.doc_ids or []))
     pipeline = _require_pipeline()
     scoped_doc_ids = req.doc_ids if req.doc_ids else None
@@ -319,7 +414,7 @@ def chat(req: ChatRequest):
 
 
 @v1.post("/suggestions")
-def suggestions(req: SuggestionsRequest):
+def suggestions(req: SuggestionsRequest, _user: TokenData | None = Depends(_optional_user)):
     meta = _load_metadata()
     doc_names = [d["original_name"] for d in meta["documents"] if d["status"] == "ready"]
 
@@ -363,7 +458,7 @@ def suggestions(req: SuggestionsRequest):
 
 
 @v1.post("/documents/{doc_id}/insights")
-def document_insights(doc_id: str):
+def document_insights(doc_id: str, _user: TokenData | None = Depends(_optional_user)):
     doc = _find_doc(doc_id)
     if not doc:
         raise HTTPException(404, "Document not found")
