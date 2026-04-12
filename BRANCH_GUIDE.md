@@ -11,121 +11,103 @@
 | File | What Changed |
 |------|-------------|
 | `infra/terraform/main.tf` | **MOVED** from `infra/aws/` - enhanced AWS ECS Fargate config |
-| `infra/terraform/env/staging.tfvars` | **MOVED** - staging environment config |
-| `infra/terraform/env/prod.tfvars` | **MOVED** - production environment config |
+| `infra/terraform/env/staging.tfvars` | **MOVED** - staging environment variables |
+| `infra/terraform/env/prod.tfvars` | **MOVED** - production environment variables |
 | `.github/workflows/deploy-staging.yml` | **NEW** - Auto-deploy to staging on push to main |
 | `.github/workflows/ci.yml` | Added Docker build + Trivy security scan job |
 | `render.yaml` | **NEW** - Render.com PaaS deploy config (alternative to AWS) |
 
 ---
 
-## Commands to Run
+## Setup
 
 ```bash
-# Kill any existing processes on the ports
+git checkout -- . 2>/dev/null; git clean -fd -- uv.lock 2>/dev/null; git checkout 14-cloud-deployment
+uv sync
+
 lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
 lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
-
-# 1. Switch to this branch
-git checkout 14-cloud-deployment
-
-# 2. Show the Terraform infrastructure
-cat infra/terraform/main.tf
-
-# 3. Show the staging deploy workflow
-cat .github/workflows/deploy-staging.yml
-
-# 4. Show the Render config (simpler PaaS alternative)
-cat render.yaml
 ```
 
-### Walk through the Terraform resources
+---
+
+## Try It
+
+### 1. List every Terraform resource
 
 ```bash
-# Show all resources defined:
 grep "^resource" infra/terraform/main.tf
 ```
 
-```
-resource "aws_vpc" "main"              # Virtual Private Cloud
-resource "aws_subnet" "public"         # 2 subnets in 2 AZs
-resource "aws_internet_gateway" "main" # Internet access
-resource "aws_security_group" "alb"    # ALB security rules
-resource "aws_security_group" "ecs"    # Container security rules
-resource "aws_ecr_repository" "app"    # Docker image registry
-resource "aws_secretsmanager_secret"   # API keys storage
-resource "aws_ecs_cluster" "main"      # Container orchestration
-resource "aws_ecs_task_definition"     # Container spec (CPU, RAM, image)
-resource "aws_lb" "main"              # Load balancer
-resource "aws_ecs_service" "app"      # Running containers
-```
+You will see resources for VPC, subnets, internet gateway, security groups, ECR repository, Secrets Manager, ECS cluster, task definition, load balancer, and ECS service. Every piece of AWS infrastructure is defined in code - no console clicking.
 
-This is Infrastructure as Code. Every piece of cloud infrastructure is defined in code, version-controlled, and reviewable. No clicking around in the AWS console.
-
-### Compare staging vs prod configs
+### 2. Compare staging vs production sizing
 
 ```bash
 diff infra/terraform/env/staging.tfvars infra/terraform/env/prod.tfvars
 ```
 
-```
-< cpu           = 512      ->  cpu           = 1024
-< memory        = 1024     ->  memory        = 2048
-< desired_count = 1        ->  desired_count = 2
-```
+Staging: 512 CPU (0.5 vCPU), 1024 MB RAM, 1 task. Prod: 1024 CPU (1 vCPU), 2048 MB RAM, 2 tasks for redundancy. Same Terraform code, different variable files.
 
-Same Terraform code, different variables. Staging gets 0.5 vCPU and 1 task. Prod gets 1 vCPU and 2 tasks for redundancy.
-
-### Show the staging CD pipeline
+### 3. Look at the staging CD pipeline
 
 ```bash
 cat .github/workflows/deploy-staging.yml
 ```
 
-Push to main triggers CI, which then automatically deploys to staging. No manual steps. This is Continuous Deployment.
+Pushing to `main` triggers this workflow. It logs into ECR, builds the Docker image, pushes it, then tells ECS to deploy the new image. No manual steps - that is Continuous Deployment.
 
-### Show Render as a simpler alternative
+### 4. Look at the Render alternative
 
 ```bash
 cat render.yaml
 ```
 
-Not every app needs ECS + Terraform. Render.com provides Docker deployments in 30 seconds. Good for early-stage startups. Both options are available here.
+Not every app needs ECS + Terraform. Render.com provides Docker deployments from a single YAML file. Secrets marked `sync: false` are set manually in the Render dashboard - they never appear in the repo. `generateValue: true` on JWT_SECRET means Render auto-generates a secure random string.
 
-### Start the Frontend
+### 5. Preview a Terraform plan (dry run - no AWS account needed)
 
 ```bash
-# Start the frontend (separate terminal)
+cd infra/terraform
+terraform init 2>&1 | tail -3
+terraform plan -var-file=env/staging.tfvars 2>&1 | head -30
+```
+
+`terraform plan` shows what would be created without creating anything. Even without AWS credentials, `terraform init` downloads the provider plugins and `plan` shows the resource graph. With credentials, `terraform apply` creates the actual infrastructure.
+
+### 6. Check the CI pipeline for Docker + security scanning
+
+```bash
+cat .github/workflows/ci.yml
+```
+
+Look for the Docker build job and the Trivy security scan step. CI now builds the container image and scans it for vulnerabilities before it can be deployed.
+
+---
+
+## Frontend
+
+```bash
 cd frontend
 npm install
 npm run dev
-# Open http://localhost:5173
 ```
 
-### Cleanup
+Open http://localhost:5173 - the app works exactly as before. IaC changes are infrastructure-only and do not affect the application runtime.
+
+---
+
+## Cleanup
 
 ```bash
-# Cleanup (before switching branches)
 lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
 lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 ```
 
 ---
 
-## IaC Benefits
-
-| Manual (Console) | IaC (Terraform) |
-|---|---|
-| Click, click, click... | `terraform apply` |
-| "Who changed the security group?" | `git blame` |
-| Cannot reproduce | `terraform apply` on new account = identical infra |
-| No review process | PR review for infra changes |
-| Drift over time | `terraform plan` detects drift |
-
----
-
 ## Summary
 
-Infrastructure as Code means cloud resources are defined in code files, just like the application. Changes can be reviewed, rolled back, and the entire infrastructure reproduced on a new account with one command. The staging CD pipeline means every merge to main automatically deploys.
+This branch moves infrastructure into code. Terraform defines the full AWS stack - VPC, ECS Fargate, ALB, ECR, Secrets Manager - and variable files control sizing per environment. A staging CD pipeline auto-deploys on every push to main. Render.yaml provides a simpler PaaS alternative for teams that do not need full AWS control.
 
-**Next:** `git checkout 15-llm-fallback-and-retry` - Multi-provider LLM fallback with retry and circuit breaker.
+**Next:** `git checkout -- . 2>/dev/null; git clean -fd -- uv.lock 2>/dev/null; git checkout 15-llm-fallback-and-retry`
