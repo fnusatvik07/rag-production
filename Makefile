@@ -1,4 +1,4 @@
-.PHONY: help install dev lint format typecheck security test test-unit test-integration test-e2e test-evals test-all ci clean hooks
+.PHONY: help install dev lint format typecheck security test test-unit test-integration test-e2e test-evals test-all ci clean hooks docker-build docker-up docker-down docker-logs
 
 # Default target
 help: ## Show this help
@@ -67,6 +67,20 @@ run: ## Start the API server (port 8000)
 
 run-frontend: ## Start the frontend dev server
 	cd frontend && npm run dev
+
+# ── Docker ────────────────────────────────────────────────────────────
+
+docker-build: ## Build Docker image
+	docker compose build
+
+docker-up: ## Start all services (app + Milvus)
+	docker compose up -d
+
+docker-down: ## Stop all services
+	docker compose down
+
+docker-logs: ## Tail logs from all services
+	docker compose logs -f
 
 # ── Cleanup ───────────────────────────────────────────────────────────
 

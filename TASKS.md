@@ -1,5 +1,67 @@
 # Branch Tasks
 
+## `06-docker`
+
+### What was done and why
+
+| Change | What | Why it matters |
+|--------|------|----------------|
+| **Multi-stage Dockerfile** | Stage 1: Build React frontend with Node 20. Stage 2: Python 3.11-slim with uv for fast dependency install. | Multi-stage builds keep the final image small (~200MB vs ~1GB). Node.js and npm are NOT in the production image — only the compiled static files. `uv` is 10-100x faster than pip for installs. |
+| **docker-compose.yml** | Defines `app` (our API) + `milvus` (standalone vector DB) as services | One command (`docker compose up`) launches the entire stack. Milvus starts first (health check), then the app connects to it. No manual setup needed. |
+| **.dockerignore** | Excludes `.git`, `node_modules`, `tests`, `.venv`, `.env`, docs, IDE files | Smaller build context = faster builds. Prevents secrets (`.env`) from being baked into the image. Tests aren't needed in production. |
+| **Non-root user** | `USER appuser` in Dockerfile | Running as root inside a container is a security risk. If the container is compromised, the attacker has root access. Non-root limits the blast radius. |
+| **Health check** | `HEALTHCHECK` in Dockerfile hits `/api/health` every 30s | Docker knows if the container is healthy. Orchestrators (Docker Swarm, ECS) can auto-restart unhealthy containers. Load balancers can route traffic away. |
+| **Volume mounts** | `uploads` and `milvus_data` as named Docker volumes | Data persists across container restarts. Without volumes, uploaded documents and Milvus vectors would be lost on every `docker compose down`. |
+| **Makefile docker targets** | `docker-build`, `docker-up`, `docker-down`, `docker-logs` | Consistent interface. Developers don't need to remember Docker commands. `make docker-up` to start, `make docker-down` to stop. |
+
+### How to use
+
+```bash
+# Build the Docker image
+make docker-build
+
+# Start everything (app + Milvus)
+make docker-up
+
+# Check logs
+make docker-logs
+
+# Stop everything
+make docker-down
+
+# Or use docker compose directly
+docker compose up -d
+docker compose logs -f app
+docker compose down
+```
+
+### Architecture
+
+```
+docker-compose.yml
+├── app (port 8000)
+│   ├── Python 3.11-slim
+│   ├── uv for dependency management
+│   ├── FastAPI + uvicorn
+│   ├── React frontend (pre-built static files)
+│   └── volumes: uploads/
+├── milvus (port 19530)
+│   ├── milvusdb/milvus:v2.5.4 (standalone)
+│   ├── Embedded etcd (no separate etcd container needed)
+│   └── volumes: milvus_data/
+```
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `Dockerfile` | **NEW** — Multi-stage build (Node 20 + Python 3.11-slim), non-root user, health check |
+| `docker-compose.yml` | **NEW** — app + Milvus standalone, named volumes, health checks |
+| `.dockerignore` | **NEW** — Excludes dev files, secrets, tests from build context |
+| `Makefile` | Added docker-build, docker-up, docker-down, docker-logs targets |
+
+---
+
 ## `05-makefile`
 
 ### What was done and why

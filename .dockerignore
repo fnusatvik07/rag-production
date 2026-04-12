@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+.env
+.env.*
+!.env.example
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Dev tools
+.git/
+.github/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.deepeval/
+.pre-commit-config.yaml
+.secrets.baseline
+
+# IDE
+.vscode/
+.idea/
+
+# Docs & diagrams
+docs/
+
+# Tests (not needed in production image)
+tests/
+
+# Uploads (mounted as volume)
+uploads/
+
+# Misc
+*.md
+!README.md
+Makefile
