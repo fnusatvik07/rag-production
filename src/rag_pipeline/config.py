@@ -64,6 +64,15 @@ class Settings(BaseSettings):
     llm_circuit_failure_threshold: int = 5
     llm_circuit_recovery_timeout: float = 60.0
 
+    # Semantic cache
+    cache_enabled: bool = True
+    cache_max_size: int = 100
+    cache_similarity_threshold: float = 0.95
+    cache_ttl_seconds: float = 3600
+
+    # Async ingestion
+    async_ingestion: bool = True
+
     @field_validator("milvus_token", mode="before")
     @classmethod
     def _milvus_token_fallback(cls, v: str) -> str:

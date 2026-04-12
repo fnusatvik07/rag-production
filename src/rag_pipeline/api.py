@@ -11,7 +11,7 @@ from typing import Any
 import structlog
 from fastapi import APIRouter, Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from prometheus_client import generate_latest
 from pydantic import BaseModel
@@ -140,6 +140,40 @@ def get_pipeline() -> RagPipeline:
     pipeline.store.ensure_collection()
     logger.info("pipeline_ready", collection=settings.milvus_collection)
     return pipeline
+
+
+# ---------------------------------------------------------------------------
+# Semantic cache + ingestion queue
+# ---------------------------------------------------------------------------
+
+_semantic_cache = None
+_ingestion_queue = None
+
+
+def _init_cache_and_queue() -> None:
+    """Initialize the semantic cache and ingestion queue (called lazily)."""
+    global _semantic_cache, _ingestion_queue  # noqa: PLW0603
+
+    if settings.cache_enabled and _semantic_cache is None:
+        from rag_pipeline.cache import SemanticCache
+
+        _semantic_cache = SemanticCache(
+            max_size=settings.cache_max_size,
+            similarity_threshold=settings.cache_similarity_threshold,
+            ttl_seconds=settings.cache_ttl_seconds,
+        )
+        logger.info("semantic_cache_initialized", max_size=settings.cache_max_size)
+
+    if settings.async_ingestion and _ingestion_queue is None:
+        from rag_pipeline.queue import IngestionQueue
+
+        _ingestion_queue = IngestionQueue()
+        try:
+            pipeline = get_pipeline()
+            _ingestion_queue.set_pipeline(pipeline)
+            _ingestion_queue.start()
+        except Exception:
+            logger.warning("ingestion_queue_start_deferred", reason="pipeline not ready")
 
 
 # ---------------------------------------------------------------------------
@@ -356,17 +390,24 @@ async def upload_document(
     meta["documents"].append(doc_meta)
     _save_metadata(meta)
 
-    # Ingest
-    try:
-        pipeline = get_pipeline()
-        chunk_count = pipeline.ingest(saved_path)
-        doc_meta["chunk_count"] = chunk_count
-        doc_meta["status"] = "ready"
-        logger.info("upload_complete", filename=file.filename, chunks=chunk_count)
-    except Exception as exc:
-        doc_meta["status"] = "error"
-        doc_meta["error"] = str(exc)
-        logger.error("upload_failed", filename=file.filename, error=str(exc))
+    # Ingest — async queue or synchronous
+    _init_cache_and_queue()
+    if settings.async_ingestion and _ingestion_queue is not None:
+        job_id = _ingestion_queue.submit(str(saved_path), file.filename or "unknown")
+        doc_meta["status"] = "queued"
+        doc_meta["job_id"] = job_id
+        logger.info("upload_queued", filename=file.filename, job_id=job_id)
+    else:
+        try:
+            pipeline = get_pipeline()
+            chunk_count = pipeline.ingest(saved_path)
+            doc_meta["chunk_count"] = chunk_count
+            doc_meta["status"] = "ready"
+            logger.info("upload_complete", filename=file.filename, chunks=chunk_count)
+        except Exception as exc:
+            doc_meta["status"] = "error"
+            doc_meta["error"] = str(exc)
+            logger.error("upload_failed", filename=file.filename, error=str(exc))
 
     # Update metadata
     meta = _load_metadata()
@@ -437,6 +478,15 @@ def chat(request: Request, req: ChatRequest, _user: TokenData | None = Depends(_
 
     logger.info("chat_started", question_len=len(question), scoped_docs=len(req.doc_ids or []))
     pipeline = _require_pipeline()
+    _init_cache_and_queue()
+
+    # Semantic cache lookup
+    if settings.cache_enabled and _semantic_cache is not None:
+        query_embedding = pipeline.embedder.embed_query(question)
+        cached = _semantic_cache.get(question, query_embedding)
+        if cached:
+            return {"answer": cached.answer, "sources": cached.sources, "cached": True}
+
     scoped_doc_ids = req.doc_ids if req.doc_ids else None
     answer = pipeline.ask(question, doc_ids=scoped_doc_ids)
     logger.info("chat_complete", sources=len(answer.sources), answer_len=len(answer.answer))
@@ -454,7 +504,121 @@ def chat(request: Request, req: ChatRequest, _user: TokenData | None = Depends(_
         }
         sources.append(source_entry)
 
+    # Store in semantic cache
+    if settings.cache_enabled and _semantic_cache is not None:
+        _semantic_cache.put(question, answer.answer, sources, query_embedding)
+
     return {"answer": answer.answer, "sources": sources}
+
+
+@v1.post("/chat/stream")
+@limiter.limit(settings.rate_limit_chat)
+def chat_stream(
+    request: Request, req: ChatRequest, _user: TokenData | None = Depends(_optional_user)
+):
+    """Stream chat response as Server-Sent Events (SSE)."""
+    from rag_pipeline.generation.generator import SYSTEM_PROMPT
+    from rag_pipeline.streaming import stream_openai_chat
+
+    question = sanitize_input(req.question)
+    check_prompt_injection(question)
+    question = redact_pii(question)
+
+    pipeline = _require_pipeline()
+    scoped_doc_ids = req.doc_ids if req.doc_ids else None
+
+    pipeline.store.connect()
+    pipeline.store.ensure_collection()
+    retrieved = pipeline.retriever.retrieve(question, doc_ids=scoped_doc_ids)
+    context = pipeline.generator._build_context(retrieved)
+
+    user_prompt = (
+        f"Question:\n{question}\n\n"
+        f"Context:\n{context}\n\n"
+        "Return a direct answer. Then add a 'Sources' section with bullet points."
+    )
+
+    return StreamingResponse(
+        stream_openai_chat(
+            api_key=settings.openai_api_key,
+            model=settings.chat_model,
+            system_prompt=SYSTEM_PROMPT,
+            user_prompt=user_prompt,
+        ),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+# ---------------------------------------------------------------------------
+# Cache + Queue endpoints
+# ---------------------------------------------------------------------------
+
+
+@v1.get("/cache/stats")
+def cache_stats(_user: TokenData | None = Depends(_optional_auth)):
+    """Return semantic cache statistics."""
+    _init_cache_and_queue()
+    if _semantic_cache is None:
+        return {"enabled": False}
+    return {"enabled": True, **_semantic_cache.stats()}
+
+
+@v1.post("/cache/clear")
+def cache_clear(_user: TokenData | None = Depends(_optional_admin)):
+    """Clear the semantic cache (admin only)."""
+    if _semantic_cache is not None:
+        _semantic_cache.clear()
+    return {"ok": True}
+
+
+@v1.get("/ingestion/jobs")
+def list_ingestion_jobs(_user: TokenData | None = Depends(_optional_auth)):
+    """List recent ingestion jobs."""
+    _init_cache_and_queue()
+    if _ingestion_queue is None:
+        return {"async_ingestion": False, "jobs": []}
+    jobs = _ingestion_queue.list_jobs()
+    return {
+        "async_ingestion": True,
+        "jobs": [
+            {
+                "job_id": j.job_id,
+                "original_name": j.original_name,
+                "status": j.status.value,
+                "chunks_created": j.chunks_created,
+                "error": j.error,
+                "created_at": j.created_at,
+                "completed_at": j.completed_at,
+            }
+            for j in jobs
+        ],
+    }
+
+
+@v1.get("/ingestion/jobs/{job_id}")
+def get_ingestion_job(job_id: str, _user: TokenData | None = Depends(_optional_auth)):
+    """Get status of a specific ingestion job."""
+    _init_cache_and_queue()
+    if _ingestion_queue is None:
+        raise HTTPException(404, "Async ingestion is disabled")
+    job = _ingestion_queue.get_job(job_id)
+    if not job:
+        raise HTTPException(404, "Job not found")
+    return {
+        "job_id": job.job_id,
+        "original_name": job.original_name,
+        "status": job.status.value,
+        "chunks_created": job.chunks_created,
+        "error": job.error,
+        "created_at": job.created_at,
+        "completed_at": job.completed_at,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Suggestions + Insights
+# ---------------------------------------------------------------------------
 
 
 @v1.post("/suggestions")
