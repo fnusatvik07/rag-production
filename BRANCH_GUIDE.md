@@ -26,6 +26,10 @@
 ## Commands to Run
 
 ```bash
+# Kill any existing processes on the ports
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
+
 # 1. Switch to this branch
 git checkout 13-secrets-management
 uv sync
@@ -49,14 +53,14 @@ SECRETS_FILE_PATH=.env.secrets
 # Backend 3: HashiCorp Vault (production)
 SECRETS_BACKEND=vault
 VAULT_URL=https://vault.company.com
-VAULT_TOKEN=hvs.xxx
+VAULT_TOKEN=hvs.xxx  # pragma: allowlist secret
 # Reads from Vault API — encrypted, audited, rotatable
 ```
 
 ### Demo each backend
 
 ```bash
-# Backend 1: env (what we've been using)
+# Backend 1: env (the default approach)
 SECRETS_BACKEND=env uv run uvicorn rag_pipeline.api:app --port 8000
 
 # Backend 2: file
@@ -67,13 +71,31 @@ rm .secrets.json
 # Backend 3: vault (needs a running Vault server)
 # For demo, start a dev Vault:
 # vault server -dev
-# vault kv put secret/documind OPENAI_API_KEY=sk-...
+# vault kv put secret/documind OPENAI_API_KEY=sk-...  # pragma: allowlist secret
+```
+
+### Start the Frontend
+
+```bash
+# Start the frontend (separate terminal)
+cd frontend
+npm install
+npm run dev
+# Open http://localhost:5173
 ```
 
 ### Run tests
 
 ```bash
 uv run pytest tests/unit/test_secrets.py -v
+```
+
+### Cleanup
+
+```bash
+# Cleanup (before switching branches)
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 ```
 
 ---
@@ -101,7 +123,7 @@ aws sts get-caller-identity
 # Set env vars
 export OPENAI_API_KEY="your-key-here"  # pragma: allowlist secret
 export MILVUS_URI="https://your-cluster.zilliz.com"
-export MILVUS_TOKEN="your-token-here"
+export MILVUS_TOKEN="your-token-here"  # pragma: allowlist secret
 ```
 
 ### Deploy with Terraform (recommended)
@@ -144,7 +166,7 @@ aws ecs wait services-stable --cluster documind-staging --services documind
 curl http://documind-staging-123456.us-east-1.elb.amazonaws.com/api/health
 ```
 
-### Cleanup
+### AWS Cleanup
 
 ```bash
 cd infra/aws
@@ -161,7 +183,7 @@ terraform destroy -var-file=env/staging.tfvars
 | **Docker** | `file` | Mount secrets as files (Docker secrets, K8s secrets) |
 | **Staging/Prod** | `vault` or cloud | Encrypted, audited, auto-rotatable, centralized |
 
-> "Secrets in `.env` is fine for dev. But in production, you need encryption at rest, audit logs, and the ability to rotate keys without redeploying."
+> "Secrets in `.env` is fine for dev. But in production, encryption at rest, audit logs, and the ability to rotate keys without redeploying are essential."
 
 ---
 
