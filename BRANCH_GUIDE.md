@@ -26,11 +26,24 @@
 git checkout 09-security-and-guardrails
 uv sync
 
+# Kill any existing processes on the ports
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
+
 # 2. Show the guardrails module
 cat src/rag_pipeline/guardrails.py
 
 # 3. Start the server
 uv run uvicorn rag_pipeline.api:app --port 8000 --reload
+```
+
+### Start the frontend (separate terminal)
+
+```bash
+cd frontend
+npm install
+npm run dev
+# Open http://localhost:5173
 ```
 
 ### Demonstrate prompt injection protection
@@ -58,7 +71,7 @@ curl -X POST http://localhost:8000/api/v1/chat \
 ### Demonstrate PII redaction
 
 ```bash
-# Query with PII — gets redacted before sending to LLM
+# Query with PII — gets redacted before sending to the LLM
 curl -X POST http://localhost:8000/api/v1/chat \
   -H "Content-Type: application/json" \
   -d '{"message": "Find info about john.doe@company.com and SSN 123-45-6789"}'
@@ -84,15 +97,22 @@ uv run pytest tests/unit/test_guardrails.py -v
 uv run pytest tests/integration/test_security_api.py -v
 ```
 
+### Cleanup (before switching branches)
+
+```bash
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
+```
+
 ---
 
 ## LLM-Specific Attack Surfaces
 
-| Attack | What It Does | Our Defense |
+| Attack | What It Does | Defense |
 |--------|-------------|-------------|
 | **Prompt injection** | Tricks LLM into ignoring instructions | Pattern matching + keyword detection |
-| **PII leakage** | User accidentally sends sensitive data to LLM | Regex-based PII redaction before LLM call |
-| **Rate abuse** | Attacker burns your LLM credits | Per-IP rate limiting (RPM) |
+| **PII leakage** | A user accidentally sends sensitive data to the LLM | Regex-based PII redaction before LLM call |
+| **Rate abuse** | Attacker burns LLM credits | Per-IP rate limiting (RPM) |
 | **Input overflow** | Extremely long inputs increase cost | Input length validation |
 
 > "Traditional web apps worry about SQL injection. LLM apps have a new attack surface: prompt injection. Someone can trick your LLM into ignoring its system prompt, leaking data, or behaving maliciously."
