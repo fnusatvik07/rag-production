@@ -14,6 +14,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from pypdf import PdfReader
 
+import structlog
+
 from rag_pipeline.config import Settings
 from rag_pipeline.exceptions import (
     ConfigurationError,
@@ -22,14 +24,22 @@ from rag_pipeline.exceptions import (
     RAGPipelineError,
     VectorStoreError,
 )
+from rag_pipeline.logging_config import setup_logging
+from rag_pipeline.middleware import RequestIdMiddleware
 from rag_pipeline.pipeline import RagPipeline
 
 # ---------------------------------------------------------------------------
-# App
+# App + logging
 # ---------------------------------------------------------------------------
+
+settings = Settings.from_env()
+setup_logging(settings.app_env)
+
+logger = structlog.stdlib.get_logger("rag_pipeline.api")
 
 app = FastAPI(title="DocuMind API")
 
+app.add_middleware(RequestIdMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "https://mozilla.github.io"],
@@ -85,10 +95,12 @@ ALLOWED_EXTENSIONS = {".pdf", ".txt", ".md"}
 
 @lru_cache(maxsize=1)
 def get_pipeline() -> RagPipeline:
-    settings = Settings.from_env()
-    pipeline = RagPipeline(settings)
+    cfg = Settings.from_env()
+    logger.info("pipeline_init", env=cfg.app_env.value)
+    pipeline = RagPipeline(cfg)
     pipeline.store.connect()
     pipeline.store.ensure_collection()
+    logger.info("pipeline_ready", collection=settings.milvus_collection)
     return pipeline
 
 
@@ -172,8 +184,10 @@ def list_documents():
 
 @v1.post("/documents/upload")
 async def upload_document(file: UploadFile = File(...)):
+    logger.info("upload_started", filename=file.filename)
     ext = Path(file.filename or "").suffix.lower()
     if ext not in ALLOWED_EXTENSIONS:
+        logger.warning("upload_rejected", filename=file.filename, ext=ext)
         raise HTTPException(400, f"Unsupported file type: {ext}")
 
     UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
@@ -217,9 +231,11 @@ async def upload_document(file: UploadFile = File(...)):
         chunk_count = pipeline.ingest(saved_path)
         doc_meta["chunk_count"] = chunk_count
         doc_meta["status"] = "ready"
+        logger.info("upload_complete", filename=file.filename, chunks=chunk_count)
     except Exception as exc:
         doc_meta["status"] = "error"
         doc_meta["error"] = str(exc)
+        logger.error("upload_failed", filename=file.filename, error=str(exc))
 
     # Update metadata
     meta = _load_metadata()
@@ -280,9 +296,11 @@ def get_document_file_by_milvus_doc_id(milvus_doc_id: str):
 
 @v1.post("/chat")
 def chat(req: ChatRequest):
+    logger.info("chat_started", question_len=len(req.question), scoped_docs=len(req.doc_ids or []))
     pipeline = _require_pipeline()
     scoped_doc_ids = req.doc_ids if req.doc_ids else None
     answer = pipeline.ask(req.question, doc_ids=scoped_doc_ids)
+    logger.info("chat_complete", sources=len(answer.sources), answer_len=len(answer.answer))
 
     sources = []
     for item in answer.sources:

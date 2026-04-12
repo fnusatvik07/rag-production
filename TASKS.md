@@ -1,5 +1,55 @@
 # Branch Tasks
 
+## `02-logging-and-error-handling`
+
+### What was done and why
+
+| Change | What | Why it matters |
+|--------|------|----------------|
+| **Structured logging (structlog)** | Added `logging_config.py` — configures structlog with JSON output for deployed envs, pretty colored output for dev | Raw `print()` and unstructured logs are useless in production. You can't search, filter, or alert on them. Structured JSON logs (`{"event": "chat_complete", "duration_ms": 230}`) can be parsed by any log aggregator (CloudWatch, Datadog, ELK). |
+| **Request ID middleware** | Added `middleware.py` with `RequestIdMiddleware` — assigns a unique ID to every request | When 100 users hit the API at once, how do you trace one user's request through the logs? Request ID links every log line from a single request together. Accepts `X-Request-ID` from load balancers or generates one. Returns it in the response header so clients can reference it in bug reports. |
+| **Correlation via contextvars** | Used `structlog.contextvars` to bind `request_id` once — automatically appears in every log line during that request | Without this, you'd pass `request_id` as a parameter to every function. contextvars makes it automatic — log from any module, anywhere in the call stack, and request_id is already there. |
+| **Request/response logging** | Middleware logs `request_started` and `request_completed` with method, path, status, and `duration_ms` | Gives you a complete access log with timing. You can answer "which endpoints are slow?" and "what's our error rate?" from logs alone, before you even set up metrics (Branch 11). |
+| **Pipeline logging** | Added log calls to `pipeline.py` (ingest, retrieval) and `api.py` (upload, chat) | Traces the full lifecycle: upload → ingest → embedding → upsert, and question → retrieval → generation. When something fails, logs show exactly where. |
+| **Environment-aware formatting** | DEV = pretty console, QA/STAGING/PROD = JSON lines | Developers need readable logs locally. Log aggregators need machine-parseable JSON in production. Same code, different output based on `APP_ENV`. |
+| **Noisy logger suppression** | Quieted `uvicorn.access`, `pymilvus`, `httpcore`, `openai` loggers | Third-party libraries spam logs by default. Suppressing them keeps our logs focused on app events. |
+
+### Example log output
+
+**DEV (pretty console):**
+```
+2026-04-12T02:25:22Z [info] request_started  [rag_pipeline.middleware] method=GET path=/api/health request_id=4e31994131d5
+2026-04-12T02:25:22Z [info] pipeline_init    [rag_pipeline.api]        env=dev request_id=4e31994131d5
+2026-04-12T02:25:23Z [info] pipeline_ready   [rag_pipeline.api]        collection=rag_chunks request_id=4e31994131d5
+2026-04-12T02:25:23Z [info] request_completed [rag_pipeline.middleware] duration_ms=1654.8 method=GET path=/api/health request_id=4e31994131d5 status=200
+```
+
+**PROD (JSON lines):**
+```json
+{"event":"request_started","method":"GET","path":"/api/health","request_id":"4e31994131d5","timestamp":"2026-04-12T02:25:22Z","level":"info","logger":"rag_pipeline.middleware"}
+```
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `src/rag_pipeline/logging_config.py` | **NEW** — structlog setup, env-aware formatting, noisy logger suppression |
+| `src/rag_pipeline/middleware.py` | **NEW** — RequestIdMiddleware (unique ID, timing, access log) |
+| `src/rag_pipeline/api.py` | Wired logging setup + middleware, added log calls to upload/chat/pipeline init |
+| `src/rag_pipeline/pipeline.py` | Added structured log calls to ingest and ask methods |
+| `pyproject.toml` | Added `structlog>=24.0` dependency |
+
+### Verification
+
+- Backend starts with structured logging enabled
+- Every request gets a unique `request_id` in logs and `X-Request-ID` response header
+- `request_started` / `request_completed` logged with method, path, status, duration
+- Pipeline operations (ingest, retrieval) logged with relevant context
+- DEV shows colored console output, PROD would show JSON lines
+- All existing endpoints still work (health, documents, chat)
+
+---
+
 ## `01-config-and-structure`
 
 ### What was done and why

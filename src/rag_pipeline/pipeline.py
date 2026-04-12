@@ -2,7 +2,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import structlog
+
 from rag_pipeline.config import Settings
+
+logger = structlog.stdlib.get_logger("rag_pipeline.pipeline")
 from rag_pipeline.embedding.openai_embedder import OpenAIEmbedder
 from rag_pipeline.generation.generator import AnswerGenerator
 from rag_pipeline.ingestion.chunker import TokenChunker
@@ -42,18 +46,23 @@ class RagPipeline:
 
         docs = load_documents(path)
         if not docs:
+            logger.warning("ingest_empty", path=str(path))
             return 0
         chunks = self._get_chunker().split(docs)
         if not chunks:
             return 0
+        logger.info("ingest_embedding", chunks=len(chunks))
         embeddings = self.embedder.embed_texts([c.text for c in chunks])
-        return self.store.upsert(chunks, embeddings)
+        count = self.store.upsert(chunks, embeddings)
+        logger.info("ingest_complete", path=str(path), chunks=count)
+        return count
 
     def ask(self, question: str, doc_ids: list[str] | None = None) -> Answer:
         self.store.connect()
         self.store.ensure_collection()
 
         retrieved = self.retriever.retrieve(question, doc_ids=doc_ids)
+        logger.info("retrieval_done", retrieved=len(retrieved))
         return self.generator.generate(question, retrieved)
 
     def health(self) -> HealthStatus:
