@@ -42,6 +42,11 @@ class Settings(BaseSettings):
     api_keys: list[str] = []  # Format: ["key1:admin", "key2:user"]
     auth_enabled: bool = False  # Toggle auth on/off per environment
 
+    # Rate limiting
+    rate_limit_default: str = "60/minute"
+    rate_limit_chat: str = "20/minute"
+    rate_limit_upload: str = "10/minute"
+
     @field_validator("milvus_token", mode="before")
     @classmethod
     def _milvus_token_fallback(cls, v: str) -> str:

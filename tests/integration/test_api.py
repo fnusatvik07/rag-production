@@ -76,15 +76,13 @@ class TestChatEndpoint:
             assert "score" in src
             assert "text" in src
 
-    async def test_chat_with_empty_question_raises(self, client):
-        """Empty question causes OpenAI to reject the embedding request."""
-        import openai
-
-        with pytest.raises((openai.BadRequestError, Exception)):
-            await client.post(
-                "/api/v1/chat",
-                json={"question": ""},
-            )
+    async def test_chat_with_empty_question_returns_400(self, client):
+        """Empty question is rejected by input sanitization."""
+        resp = await client.post(
+            "/api/v1/chat",
+            json={"question": ""},
+        )
+        assert resp.status_code == 400
 
 
 @pytest.mark.asyncio

@@ -15,6 +15,10 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel
 from pypdf import PdfReader
+from slowapi import Limiter
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
+from slowapi.util import get_remote_address
 
 from rag_pipeline.auth import (
     Role,
@@ -35,6 +39,7 @@ from rag_pipeline.exceptions import (
     RAGPipelineError,
     VectorStoreError,
 )
+from rag_pipeline.guardrails import check_prompt_injection, redact_pii, sanitize_input
 from rag_pipeline.logging_config import setup_logging
 from rag_pipeline.middleware import RequestIdMiddleware
 from rag_pipeline.pipeline import RagPipeline
@@ -49,6 +54,24 @@ setup_logging(settings.app_env)
 logger = structlog.stdlib.get_logger("rag_pipeline.api")
 
 app = FastAPI(title="DocuMind API")
+
+# ---------------------------------------------------------------------------
+# Rate limiter
+# ---------------------------------------------------------------------------
+
+limiter = Limiter(key_func=get_remote_address, default_limits=[settings.rate_limit_default])
+app.state.limiter = limiter
+
+
+async def _rate_limit_handler(request: Request, exc: RateLimitExceeded) -> JSONResponse:
+    logger.warning("rate_limit_exceeded", path=request.url.path, detail=str(exc))
+    return JSONResponse(
+        status_code=429, content={"detail": "Rate limit exceeded. Try again later."}
+    )
+
+
+app.add_exception_handler(RateLimitExceeded, _rate_limit_handler)  # type: ignore[arg-type]
+app.add_middleware(SlowAPIMiddleware)
 
 app.add_middleware(RequestIdMiddleware)
 app.add_middleware(
@@ -242,7 +265,8 @@ v1 = APIRouter(prefix="/api/v1")
 
 
 @v1.post("/auth/login", response_model=TokenResponse)
-def login(req: LoginRequest):
+@limiter.limit("10/minute")
+def login(request: Request, req: LoginRequest):
     user = authenticate_user(req.username, req.password)
     if not user:
         raise HTTPException(401, "Invalid username or password")
@@ -274,8 +298,11 @@ def list_documents(_user: TokenData | None = Depends(_optional_auth)):
 
 
 @v1.post("/documents/upload")
+@limiter.limit(settings.rate_limit_upload)
 async def upload_document(
-    file: UploadFile = File(...), _user: TokenData | None = Depends(_optional_user)
+    request: Request,
+    file: UploadFile = File(...),
+    _user: TokenData | None = Depends(_optional_user),
 ):
     logger.info("upload_started", filename=file.filename)
     ext = Path(file.filename or "").suffix.lower()
@@ -390,11 +417,17 @@ def get_document_file_by_milvus_doc_id(
 
 
 @v1.post("/chat")
-def chat(req: ChatRequest, _user: TokenData | None = Depends(_optional_user)):
-    logger.info("chat_started", question_len=len(req.question), scoped_docs=len(req.doc_ids or []))
+@limiter.limit(settings.rate_limit_chat)
+def chat(request: Request, req: ChatRequest, _user: TokenData | None = Depends(_optional_user)):
+    # Security guardrails
+    question = sanitize_input(req.question)
+    check_prompt_injection(question)
+    question = redact_pii(question)
+
+    logger.info("chat_started", question_len=len(question), scoped_docs=len(req.doc_ids or []))
     pipeline = _require_pipeline()
     scoped_doc_ids = req.doc_ids if req.doc_ids else None
-    answer = pipeline.ask(req.question, doc_ids=scoped_doc_ids)
+    answer = pipeline.ask(question, doc_ids=scoped_doc_ids)
     logger.info("chat_complete", sources=len(answer.sources), answer_len=len(answer.answer))
 
     sources = []
@@ -414,7 +447,10 @@ def chat(req: ChatRequest, _user: TokenData | None = Depends(_optional_user)):
 
 
 @v1.post("/suggestions")
-def suggestions(req: SuggestionsRequest, _user: TokenData | None = Depends(_optional_user)):
+@limiter.limit(settings.rate_limit_chat)
+def suggestions(
+    request: Request, req: SuggestionsRequest, _user: TokenData | None = Depends(_optional_user)
+):
     meta = _load_metadata()
     doc_names = [d["original_name"] for d in meta["documents"] if d["status"] == "ready"]
 
