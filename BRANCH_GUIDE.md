@@ -11,12 +11,12 @@
 
 | File | What Changed |
 |------|-------------|
-| `tests/load/locustfile.py` | **NEW** — Locust load test scenarios (Python-based) |
-| `tests/load/k6_load_test.js` | **NEW** — k6 load test with SLA thresholds (JavaScript-based) |
+| `tests/load/locustfile.py` | **NEW** - Locust load test scenarios (Python-based) |
+| `tests/load/k6_load_test.js` | **NEW** - k6 load test with SLA thresholds (JavaScript-based) |
 | `Makefile` | Added `load-test`, `load-test-k6` targets |
-| `infra/gcp/main.tf` | **NEW** — Terraform for GCP Cloud Run + Artifact Registry + Secret Manager |
-| `infra/gcp/deploy.sh` | **NEW** — Quick 6-step GCP CLI deploy script |
-| `infra/gcp/teardown.sh` | **NEW** — Cloud Run + registry + secrets cleanup |
+| `infra/gcp/main.tf` | **NEW** - Terraform for GCP Cloud Run + Artifact Registry + Secret Manager |
+| `infra/gcp/deploy.sh` | **NEW** - Quick 6-step GCP CLI deploy script |
+| `infra/gcp/teardown.sh` | **NEW** - Cloud Run + registry + secrets cleanup |
 | `pyproject.toml` | Added `locust` dependency |
 
 ---
@@ -68,7 +68,7 @@ uv run locust -f tests/load/locustfile.py \
 cat tests/load/locustfile.py
 ```
 
-> "Locust simulates real user behavior: browse documents, upload files, ask questions. Each 'user' has wait times between actions, just like real users."
+Locust simulates real user behavior: browse documents, upload files, ask questions. Each "user" has wait times between actions, just like real users.
 
 ### Run k6 load tests (JavaScript-based, SLA thresholds)
 
@@ -84,7 +84,7 @@ k6 run tests/load/k6_load_test.js
 cat tests/load/k6_load_test.js
 ```
 
-> "k6 lets you set SLA thresholds: 'p95 latency must be under 500ms, error rate under 1%.' If the test fails the threshold, CI fails. This is how you catch performance regressions."
+k6 lets you set SLA thresholds: "p95 latency must be under 500ms, error rate under 1%." If the test fails the threshold, CI fails. This is how you catch performance regressions.
 
 ### Locust vs k6
 
@@ -177,8 +177,8 @@ uv run locust -f tests/load/locustfile.py \
 
 ---
 
-## Teaching Summary
+## Summary
 
-> "Load testing tells you your limits BEFORE users find them. Locust for exploratory testing with a nice UI, k6 for CI/CD with hard SLA thresholds. And now our QA environment is live on GCP Cloud Run — serverless, scales to zero when idle, costs nothing when no one's testing."
+Load testing tells you your limits BEFORE users find them. Locust for exploratory testing with a nice UI, k6 for CI/CD with hard SLA thresholds. And now the QA environment is live on GCP Cloud Run - serverless, scales to zero when idle, costs nothing when no one is testing.
 
-**Next:** `git checkout 11-observability` — Prometheus metrics, LLM cost tracking, prompt versioning.
+**Next:** `git checkout 11-observability` - Prometheus metrics, LLM cost tracking, prompt versioning.
