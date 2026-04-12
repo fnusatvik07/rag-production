@@ -6,19 +6,29 @@ A full-stack Retrieval-Augmented Generation app. Upload documents, ask questions
 
 ---
 
-## Architecture Diagrams
+## Architecture
 
-Interactive architecture diagrams are in [`docs/diagrams/`](docs/diagrams/) as Excalidraw files. Open them at [excalidraw.com](https://excalidraw.com) or install the [VS Code Excalidraw extension](https://marketplace.visualstudio.com/items?itemName=pomdtr.excalidraw-editor).
+> Diagrams are also available as editable `.excalidraw` files in [`docs/diagrams/`](docs/diagrams/). Open at [excalidraw.com](https://excalidraw.com) or use the VS Code Excalidraw extension. Regenerate with `python3 docs/generate_diagrams.py && python3 docs/export_svg.py`.
 
-To regenerate diagrams after changes: `python3 docs/generate_diagrams.py`
+### System Architecture
 
-| Diagram | What it shows | File |
-|---------|--------------|------|
-| **System Architecture** | Frontend ↔ Backend ↔ OpenAI + Milvus, all sub-components, tech badges, API endpoints | [`system_architecture.excalidraw`](docs/diagrams/system_architecture.excalidraw) |
-| **RAG Pipeline** | Side-by-side Ingest Flow (5 steps) and Query Flow (6 steps) with annotations and cost info | [`rag_pipeline.excalidraw`](docs/diagrams/rag_pipeline.excalidraw) |
-| **Data Flow** | Document → modules → Milvus storage (with table schema) → query path with cost badges | [`data_flow.excalidraw`](docs/diagrams/data_flow.excalidraw) |
-| **Production Roadmap** | 16 branches across 4 environments (DEV → QA → STAGING → PROD) as swim lanes | [`production_roadmap.excalidraw`](docs/diagrams/production_roadmap.excalidraw) |
-| **Tech Stack** | All dependencies grouped by category (AI/ML, Data, Backend, Frontend) with key metrics | [`tech_stack.excalidraw`](docs/diagrams/tech_stack.excalidraw) |
+![System Architecture](docs/diagrams/system_architecture.svg)
+
+### RAG Pipeline — Ingest & Query
+
+![RAG Pipeline](docs/diagrams/rag_pipeline.svg)
+
+### Data Flow — Upload to Answer
+
+![Data Flow](docs/diagrams/data_flow.svg)
+
+### Tech Stack
+
+![Tech Stack](docs/diagrams/tech_stack.svg)
+
+### Production Roadmap — 16 Branches
+
+![Production Roadmap](docs/diagrams/production_roadmap.svg)
 
 ---
 

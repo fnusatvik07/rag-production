@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="185.0 -15 1280.0 810" width="1280.0" height="810">
+<rect x="185.0" y="-15" width="1280.0" height="810" fill="#ffffff"/>
+<text x="402.0" y="49.0" font-size="40" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">RAG Pipeline — Ingest &amp; Query</text>
+<path d="M 750 65 L 750 765" stroke="#868e96" stroke-width="1" fill="none" opacity="0.3" stroke-dasharray="8 4"/>
+<text x="282.6" y="93.8" font-size="28" font-family="Virgil, Segoe UI Emoji" fill="#1971c2" text-anchor="start" opacity="1.0">Ingest Flow</text>
+<text x="295.2" y="113.9" font-size="14" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">(once per document)</text>
+<rect x="215.0" y="140" width="320" height="70" rx="8" stroke="#1971c2" stroke-width="2" fill="#a5d8ff" opacity="1.0" />
+<text x="285.0" y="167.0" font-size="20" font-family="Virgil, Segoe UI Emoji" fill="#1971c2" text-anchor="start" opacity="1.0">Document Upload</text>
+<text x="304.8" y="187.05" font-size="13" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">PDF, TXT, Markdown</text>
+<text x="309.0" y="201.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">drag-and-drop or API</text>
+<defs><marker id="ah_4347876608_1550264693857106103" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#1971c2" opacity="1.0"/></marker></defs><path d="M 375 215 L 375 235" stroke="#1971c2" stroke-width="1" fill="none" opacity="1.0"  marker-end="url(#ah_4347876608_1550264693857106103)"/>
+<rect x="215.0" y="240" width="320" height="70" rx="8" stroke="#e8590c" stroke-width="2" fill="#ffd8a8" opacity="1.0" />
+<text x="285.0" y="267.0" font-size="20" font-family="Virgil, Segoe UI Emoji" fill="#e8590c" text-anchor="start" opacity="1.0">Text Extraction</text>
+<text x="304.8" y="287.05" font-size="13" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">pypdf page-by-page</text>
+<text x="302.4" y="301.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">preserves page numbers</text>
+<defs><marker id="ah_4348139584_1550264693857106103" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#e8590c" opacity="1.0"/></marker></defs><path d="M 375 315 L 375 335" stroke="#e8590c" stroke-width="1" fill="none" opacity="1.0"  marker-end="url(#ah_4348139584_1550264693857106103)"/>
+<rect x="215.0" y="340" width="320" height="70" rx="8" stroke="#e67700" stroke-width="2" fill="#fff3bf" opacity="1.0" />
+<text x="327.0" y="367.0" font-size="20" font-family="Virgil, Segoe UI Emoji" fill="#e67700" text-anchor="start" opacity="1.0">Chunking</text>
+<text x="304.8" y="387.05" font-size="13" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">tiktoken tokenizer</text>
+<text x="299.1" y="401.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">500 tokens / 80 overlap</text>
+<defs><marker id="ah_4348143104_1550264693857106103" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#e67700" opacity="1.0"/></marker></defs><path d="M 375 415 L 375 435" stroke="#e67700" stroke-width="1" fill="none" opacity="1.0"  marker-end="url(#ah_4348143104_1550264693857106103)"/>
+<rect x="215.0" y="440" width="320" height="70" rx="8" stroke="#6741d9" stroke-width="2" fill="#d0bfff" opacity="1.0" />
+<text x="321.0" y="467.0" font-size="20" font-family="Virgil, Segoe UI Emoji" fill="#6741d9" text-anchor="start" opacity="1.0">Embedding</text>
+<text x="320.4" y="487.05" font-size="13" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">OpenAI ada-002</text>
+<text x="302.4" y="501.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">batch embed all chunks</text>
+<defs><marker id="ah_4348146176_1550264693857106103" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#6741d9" opacity="1.0"/></marker></defs><path d="M 375 515 L 375 535" stroke="#6741d9" stroke-width="1" fill="none" opacity="1.0"  marker-end="url(#ah_4348146176_1550264693857106103)"/>
+<rect x="215.0" y="540" width="320" height="70" rx="8" stroke="#2f9e44" stroke-width="2" fill="#b2f2bb" opacity="1.0" />
+<text x="291.0" y="567.0" font-size="20" font-family="Virgil, Segoe UI Emoji" fill="#2f9e44" text-anchor="start" opacity="1.0">Vector Storage</text>
+<text x="324.3" y="587.05" font-size="13" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Milvus upsert</text>
+<text x="279.3" y="601.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">doc_id + page + text + vector</text>
+<rect x="565.0" y="335" width="80" height="80" rx="8" stroke="#868e96" stroke-width="2" fill="#f8f9fa" opacity="0.6" stroke-dasharray="8 4"/>
+<rect x="573.0" y="345" width="28" height="18" rx="8" stroke="#e67700" stroke-width="1" fill="#fff3bf" opacity="1.0" />
+<rect x="607.0" y="345" width="28" height="18" rx="8" stroke="#e67700" stroke-width="1" fill="#fff3bf" opacity="1.0" />
+<rect x="573.0" y="369" width="28" height="18" rx="8" stroke="#e67700" stroke-width="1" fill="#fff3bf" opacity="1.0" />
+<rect x="607.0" y="369" width="28" height="18" rx="8" stroke="#e67700" stroke-width="1" fill="#fff3bf" opacity="1.0" />
+<rect x="573.0" y="393" width="28" height="18" rx="8" stroke="#e67700" stroke-width="1" fill="#fff3bf" opacity="1.0" />
+<rect x="607.0" y="393" width="28" height="18" rx="8" stroke="#e67700" stroke-width="1" fill="#fff3bf" opacity="1.0" />
+<text x="565.0" y="428.5" font-size="10" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">6 chunks</text>
+<text x="565.0" y="441.0" font-size="10" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">from 4 pages</text>
+<text x="1041.0" y="93.8" font-size="28" font-family="Virgil, Segoe UI Emoji" fill="#2f9e44" text-anchor="start" opacity="1.0">Query Flow</text>
+<text x="1003.2" y="113.9" font-size="14" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">(per question — fast &amp; cheap)</text>
+<rect x="965.0" y="140" width="320" height="70" rx="8" stroke="#1971c2" stroke-width="2" fill="#a5d8ff" opacity="1.0" />
+<text x="1047.0" y="167.0" font-size="20" font-family="Virgil, Segoe UI Emoji" fill="#1971c2" text-anchor="start" opacity="1.0">User Question</text>
+<text x="1062.6" y="187.05" font-size="13" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">natural language</text>
+<text x="1035.9" y="201.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">&quot;What were total revenues?&quot;</text>
+<defs><marker id="ah_4348219840_8036019965777888976" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#1971c2" opacity="1.0"/></marker></defs><path d="M 1125 215 L 1125 223" stroke="#1971c2" stroke-width="1" fill="none" opacity="1.0"  marker-end="url(#ah_4348219840_8036019965777888976)"/>
+<rect x="965.0" y="228" width="320" height="70" rx="8" stroke="#e8590c" stroke-width="2" fill="#ffd8a8" opacity="1.0" />
+<text x="1035.0" y="255.0" font-size="20" font-family="Virgil, Segoe UI Emoji" fill="#e8590c" text-anchor="start" opacity="1.0">Query Embedding</text>
+<text x="1070.4" y="275.05" font-size="13" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">1 ada-002 call</text>
+<text x="1055.7" y="289.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">~$0.0001 per question</text>
+<defs><marker id="ah_4348222336_8036019965777888976" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#e8590c" opacity="1.0"/></marker></defs><path d="M 1125 303 L 1125 311" stroke="#e8590c" stroke-width="1" fill="none" opacity="1.0"  marker-end="url(#ah_4348222336_8036019965777888976)"/>
+<rect x="965.0" y="316" width="320" height="70" rx="8" stroke="#6741d9" stroke-width="2" fill="#d0bfff" opacity="1.0" />
+<text x="1047.0" y="343.0" font-size="20" font-family="Virgil, Segoe UI Emoji" fill="#6741d9" text-anchor="start" opacity="1.0">Vector Search</text>
+<text x="1031.4" y="363.05" font-size="13" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Milvus cosine similarity</text>
+<text x="1055.7" y="377.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">top-5 chunks returned</text>
+<defs><marker id="ah_4348215808_8036019965777888976" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#6741d9" opacity="1.0"/></marker></defs><path d="M 1125 391 L 1125 399" stroke="#6741d9" stroke-width="1" fill="none" opacity="1.0"  marker-end="url(#ah_4348215808_8036019965777888976)"/>
+<rect x="965.0" y="404" width="320" height="70" rx="8" stroke="#e67700" stroke-width="2" fill="#fff3bf" opacity="1.0" />
+<text x="1029.0" y="431.0" font-size="20" font-family="Virgil, Segoe UI Emoji" fill="#e67700" text-anchor="start" opacity="1.0">Context Assembly</text>
+<text x="1058.7" y="451.05" font-size="13" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">question + chunks</text>
+<text x="1035.9" y="465.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">prompt with source metadata</text>
+<defs><marker id="ah_4348224512_8036019965777888976" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#e67700" opacity="1.0"/></marker></defs><path d="M 1125 479 L 1125 487" stroke="#e67700" stroke-width="1" fill="none" opacity="1.0"  marker-end="url(#ah_4348224512_8036019965777888976)"/>
+<rect x="965.0" y="492" width="320" height="70" rx="8" stroke="#2f9e44" stroke-width="2" fill="#b2f2bb" opacity="1.0" />
+<text x="1041.0" y="519.0" font-size="20" font-family="Virgil, Segoe UI Emoji" fill="#2f9e44" text-anchor="start" opacity="1.0">LLM Generation</text>
+<text x="1082.1" y="539.05" font-size="13" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">GPT-4o-mini</text>
+<text x="1068.9" y="553.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">~$0.01 per answer</text>
+<defs><marker id="ah_4348176896_8036019965777888976" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#2f9e44" opacity="1.0"/></marker></defs><path d="M 1125 567 L 1125 575" stroke="#2f9e44" stroke-width="1" fill="none" opacity="1.0"  marker-end="url(#ah_4348176896_8036019965777888976)"/>
+<rect x="965.0" y="580" width="320" height="70" rx="8" stroke="#0c8599" stroke-width="2" fill="#99e9f2" opacity="1.0" />
+<text x="1053.0" y="607.0" font-size="20" font-family="Virgil, Segoe UI Emoji" fill="#0c8599" text-anchor="start" opacity="1.0">Cited Answer</text>
+<text x="1062.6" y="627.05" font-size="13" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">answer + sources</text>
+<text x="1035.9" y="641.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">page numbers + match scores</text>
+<rect x="1315.0" y="580" width="120" height="22" rx="8" stroke="#2f9e44" stroke-width="1" fill="#b2f2bb" opacity="1.0" />
+<text x="1321.0" y="593.35" font-size="11" font-family="Cascadia, monospace" fill="#2f9e44" text-anchor="start" opacity="1.0">p.42  93%</text>
+<rect x="1315.0" y="608" width="120" height="22" rx="8" stroke="#1971c2" stroke-width="1" fill="#a5d8ff" opacity="1.0" />
+<text x="1321.0" y="621.35" font-size="11" font-family="Cascadia, monospace" fill="#1971c2" text-anchor="start" opacity="1.0">p.18  87%</text>
+<rect x="1315.0" y="636" width="120" height="22" rx="8" stroke="#e8590c" stroke-width="1" fill="#ffd8a8" opacity="1.0" />
+<text x="1321.0" y="649.35" font-size="11" font-family="Cascadia, monospace" fill="#e8590c" text-anchor="start" opacity="1.0">p.7   81%</text>
+<text x="1315.0" y="676.5" font-size="10" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Source citations</text>
+<text x="1315.0" y="689.0" font-size="10" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">with page + score</text>
+<rect x="300" y="683" width="900" height="52" rx="8" stroke="#1971c2" stroke-width="2" fill="#a5d8ff" opacity="1.0" />
+<text x="372.0" y="712.0" font-size="20" font-family="Virgil, Segoe UI Emoji" fill="#1971c2" text-anchor="start" opacity="1.0">Ingest once → Query unlimited  ·  No re-processing of documents</text>
+</svg>

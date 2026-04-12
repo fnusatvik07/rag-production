@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 -15 1560 788" width="1560" height="788">
+<rect x="20" y="-15" width="1560" height="788" fill="#ffffff"/>
+<text x="416.0" y="49.0" font-size="40" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Production Roadmap — 16 Branches</text>
+<text x="665.0" y="75.3" font-size="18" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">DEV → QA → STAGING → PROD</text>
+<rect x="50" y="100" width="1500" height="130" rx="8" stroke="#1971c2" stroke-width="2" fill="#a5d8ff" opacity="0.35" />
+<rect x="62" y="120" width="140" height="65" rx="8" stroke="#1971c2" stroke-width="2" fill="#a5d8ff" opacity="1.0" />
+<text x="108.6" y="150.1" font-size="26" font-family="Virgil, Segoe UI Emoji" fill="#1971c2" text-anchor="start" opacity="1.0">DEV</text>
+<text x="88.80000000000001" y="168.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Branches 0–5</text>
+<rect x="225" y="125.0" width="175" height="80" rx="8" stroke="#1971c2" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<rect x="296.5" y="131.0" width="32" height="18" rx="8" stroke="#1971c2" stroke-width="1" fill="#a5d8ff" opacity="1.0" />
+<text x="305.9" y="142.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#1971c2" text-anchor="start" opacity="1.0">00</text>
+<text x="283.7" y="167.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Base App</text>
+<defs><marker id="ah_4348177280_7741585803408373544" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#1971c2" opacity="0.5"/></marker></defs><path d="M 402 165.0 L 412 165.0" stroke="#1971c2" stroke-width="1" fill="none" opacity="0.5"  marker-end="url(#ah_4348177280_7741585803408373544)"/>
+<rect x="414" y="125.0" width="175" height="80" rx="8" stroke="#1971c2" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<rect x="485.5" y="131.0" width="32" height="18" rx="8" stroke="#1971c2" stroke-width="1" fill="#a5d8ff" opacity="1.0" />
+<text x="494.9" y="142.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#1971c2" text-anchor="start" opacity="1.0">01</text>
+<text x="469.1" y="167.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Config &amp;</text>
+<text x="469.1" y="182.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Structure</text>
+<defs><marker id="ah_4348179456_7741585803408373544" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#1971c2" opacity="0.5"/></marker></defs><path d="M 591 165.0 L 601 165.0" stroke="#1971c2" stroke-width="1" fill="none" opacity="0.5"  marker-end="url(#ah_4348179456_7741585803408373544)"/>
+<rect x="603" y="125.0" width="175" height="80" rx="8" stroke="#1971c2" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<rect x="674.5" y="131.0" width="32" height="18" rx="8" stroke="#1971c2" stroke-width="1" fill="#a5d8ff" opacity="1.0" />
+<text x="683.9" y="142.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#1971c2" text-anchor="start" opacity="1.0">02</text>
+<text x="658.1" y="167.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Logging &amp;</text>
+<text x="658.1" y="182.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Errors</text>
+<defs><marker id="ah_4348174336_7741585803408373544" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#1971c2" opacity="0.5"/></marker></defs><path d="M 780 165.0 L 790 165.0" stroke="#1971c2" stroke-width="1" fill="none" opacity="0.5"  marker-end="url(#ah_4348174336_7741585803408373544)"/>
+<rect x="792" y="125.0" width="175" height="80" rx="8" stroke="#1971c2" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<rect x="863.5" y="131.0" width="32" height="18" rx="8" stroke="#1971c2" stroke-width="1" fill="#a5d8ff" opacity="1.0" />
+<text x="872.9" y="142.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#1971c2" text-anchor="start" opacity="1.0">03</text>
+<text x="847.1" y="167.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Testing &amp;</text>
+<text x="847.1" y="182.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">RAG Evals</text>
+<defs><marker id="ah_4348181696_7741585803408373544" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#1971c2" opacity="0.5"/></marker></defs><path d="M 969 165.0 L 979 165.0" stroke="#1971c2" stroke-width="1" fill="none" opacity="0.5"  marker-end="url(#ah_4348181696_7741585803408373544)"/>
+<rect x="981" y="125.0" width="175" height="80" rx="8" stroke="#1971c2" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<rect x="1052.5" y="131.0" width="32" height="18" rx="8" stroke="#1971c2" stroke-width="1" fill="#a5d8ff" opacity="1.0" />
+<text x="1061.9" y="142.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#1971c2" text-anchor="start" opacity="1.0">04</text>
+<text x="1032.5" y="167.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Pre-commit</text>
+<text x="1032.5" y="182.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Hooks</text>
+<defs><marker id="ah_4348137600_7741585803408373544" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#1971c2" opacity="0.5"/></marker></defs><path d="M 1158 165.0 L 1168 165.0" stroke="#1971c2" stroke-width="1" fill="none" opacity="0.5"  marker-end="url(#ah_4348137600_7741585803408373544)"/>
+<rect x="1170" y="125.0" width="175" height="80" rx="8" stroke="#1971c2" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<rect x="1241.5" y="131.0" width="32" height="18" rx="8" stroke="#1971c2" stroke-width="1" fill="#a5d8ff" opacity="1.0" />
+<text x="1250.9" y="142.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#1971c2" text-anchor="start" opacity="1.0">05</text>
+<text x="1228.7" y="167.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Makefile</text>
+<defs><marker id="ah_4348141760_5471601076724899351" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#868e96" opacity="1.0"/></marker></defs><path d="M 800.0 233 L 800.0 245" stroke="#868e96" stroke-width="2" fill="none" opacity="1.0"  marker-end="url(#ah_4348141760_5471601076724899351)"/>
+<rect x="50" y="248" width="1500" height="130" rx="8" stroke="#2f9e44" stroke-width="2" fill="#b2f2bb" opacity="0.35" />
+<rect x="62" y="268" width="140" height="65" rx="8" stroke="#2f9e44" stroke-width="2" fill="#b2f2bb" opacity="1.0" />
+<text x="116.4" y="298.1" font-size="26" font-family="Virgil, Segoe UI Emoji" fill="#2f9e44" text-anchor="start" opacity="1.0">QA</text>
+<text x="85.2" y="316.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Branches 6–10</text>
+<rect x="225" y="273.0" width="175" height="80" rx="8" stroke="#2f9e44" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<rect x="296.5" y="279.0" width="32" height="18" rx="8" stroke="#2f9e44" stroke-width="1" fill="#b2f2bb" opacity="1.0" />
+<text x="305.9" y="290.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#2f9e44" text-anchor="start" opacity="1.0">06</text>
+<text x="290.9" y="315.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Docker</text>
+<defs><marker id="ah_4348145472_7741585803408373544" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#2f9e44" opacity="0.5"/></marker></defs><path d="M 402 313.0 L 412 313.0" stroke="#2f9e44" stroke-width="1" fill="none" opacity="0.5"  marker-end="url(#ah_4348145472_7741585803408373544)"/>
+<rect x="414" y="273.0" width="175" height="80" rx="8" stroke="#2f9e44" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<rect x="485.5" y="279.0" width="32" height="18" rx="8" stroke="#2f9e44" stroke-width="1" fill="#b2f2bb" opacity="1.0" />
+<text x="494.9" y="290.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#2f9e44" text-anchor="start" opacity="1.0">07</text>
+<text x="483.5" y="315.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">CI/CD</text>
+<defs><marker id="ah_4348147456_7741585803408373544" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#2f9e44" opacity="0.5"/></marker></defs><path d="M 591 313.0 L 601 313.0" stroke="#2f9e44" stroke-width="1" fill="none" opacity="0.5"  marker-end="url(#ah_4348147456_7741585803408373544)"/>
+<rect x="603" y="273.0" width="175" height="80" rx="8" stroke="#2f9e44" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<rect x="674.5" y="279.0" width="32" height="18" rx="8" stroke="#2f9e44" stroke-width="1" fill="#b2f2bb" opacity="1.0" />
+<text x="683.9" y="290.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#2f9e44" text-anchor="start" opacity="1.0">08</text>
+<text x="676.1" y="315.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Auth</text>
+<defs><marker id="ah_4348169472_7741585803408373544" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#2f9e44" opacity="0.5"/></marker></defs><path d="M 780 313.0 L 790 313.0" stroke="#2f9e44" stroke-width="1" fill="none" opacity="0.5"  marker-end="url(#ah_4348169472_7741585803408373544)"/>
+<rect x="792" y="273.0" width="175" height="80" rx="8" stroke="#2f9e44" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<rect x="863.5" y="279.0" width="32" height="18" rx="8" stroke="#2f9e44" stroke-width="1" fill="#b2f2bb" opacity="1.0" />
+<text x="872.9" y="290.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#2f9e44" text-anchor="start" opacity="1.0">09</text>
+<text x="843.5" y="315.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Security &amp;</text>
+<text x="843.5" y="330.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Guardrails</text>
+<defs><marker id="ah_4348171136_7741585803408373544" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#2f9e44" opacity="0.5"/></marker></defs><path d="M 969 313.0 L 979 313.0" stroke="#2f9e44" stroke-width="1" fill="none" opacity="0.5"  marker-end="url(#ah_4348171136_7741585803408373544)"/>
+<rect x="981" y="273.0" width="175" height="80" rx="8" stroke="#2f9e44" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<rect x="1052.5" y="279.0" width="32" height="18" rx="8" stroke="#2f9e44" stroke-width="1" fill="#b2f2bb" opacity="1.0" />
+<text x="1061.9" y="290.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#2f9e44" text-anchor="start" opacity="1.0">10</text>
+<text x="1043.3" y="315.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Load</text>
+<text x="1043.3" y="330.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Testing</text>
+<defs><marker id="ah_4348175232_5471601076724899351" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#868e96" opacity="1.0"/></marker></defs><path d="M 800.0 381 L 800.0 393" stroke="#868e96" stroke-width="2" fill="none" opacity="1.0"  marker-end="url(#ah_4348175232_5471601076724899351)"/>
+<rect x="50" y="396" width="1500" height="130" rx="8" stroke="#e8590c" stroke-width="2" fill="#ffd8a8" opacity="0.35" />
+<rect x="62" y="416" width="140" height="65" rx="8" stroke="#e8590c" stroke-width="2" fill="#ffd8a8" opacity="1.0" />
+<text x="77.4" y="446.1" font-size="26" font-family="Virgil, Segoe UI Emoji" fill="#e8590c" text-anchor="start" opacity="1.0">STAGING</text>
+<text x="81.6" y="464.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Branches 11–13</text>
+<rect x="225" y="421.0" width="175" height="80" rx="8" stroke="#e8590c" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<rect x="296.5" y="427.0" width="32" height="18" rx="8" stroke="#e8590c" stroke-width="1" fill="#ffd8a8" opacity="1.0" />
+<text x="305.9" y="438.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#e8590c" text-anchor="start" opacity="1.0">11</text>
+<text x="265.7" y="463.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Observability</text>
+<defs><marker id="ah_4348149120_7741585803408373544" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#e8590c" opacity="0.5"/></marker></defs><path d="M 402 461.0 L 412 461.0" stroke="#e8590c" stroke-width="1" fill="none" opacity="0.5"  marker-end="url(#ah_4348149120_7741585803408373544)"/>
+<rect x="414" y="421.0" width="175" height="80" rx="8" stroke="#e8590c" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<rect x="485.5" y="427.0" width="32" height="18" rx="8" stroke="#e8590c" stroke-width="1" fill="#ffd8a8" opacity="1.0" />
+<text x="494.9" y="438.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#e8590c" text-anchor="start" opacity="1.0">12</text>
+<text x="465.5" y="463.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Monitoring</text>
+<defs><marker id="ah_4348141376_7741585803408373544" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#e8590c" opacity="0.5"/></marker></defs><path d="M 591 461.0 L 601 461.0" stroke="#e8590c" stroke-width="1" fill="none" opacity="0.5"  marker-end="url(#ah_4348141376_7741585803408373544)"/>
+<rect x="603" y="421.0" width="175" height="80" rx="8" stroke="#e8590c" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<rect x="674.5" y="427.0" width="32" height="18" rx="8" stroke="#e8590c" stroke-width="1" fill="#ffd8a8" opacity="1.0" />
+<text x="683.9" y="438.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#e8590c" text-anchor="start" opacity="1.0">13</text>
+<text x="654.5" y="463.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Secrets</text>
+<text x="654.5" y="478.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Management</text>
+<defs><marker id="ah_4348146176_5471601076724899351" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#868e96" opacity="1.0"/></marker></defs><path d="M 800.0 529 L 800.0 541" stroke="#868e96" stroke-width="2" fill="none" opacity="1.0"  marker-end="url(#ah_4348146176_5471601076724899351)"/>
+<rect x="50" y="544" width="1500" height="130" rx="8" stroke="#e03131" stroke-width="2" fill="#ffc9c9" opacity="0.35" />
+<rect x="62" y="564" width="140" height="65" rx="8" stroke="#e03131" stroke-width="2" fill="#ffc9c9" opacity="1.0" />
+<text x="100.8" y="594.1" font-size="26" font-family="Virgil, Segoe UI Emoji" fill="#e03131" text-anchor="start" opacity="1.0">PROD</text>
+<text x="81.6" y="612.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Branches 14–16</text>
+<rect x="225" y="569.0" width="175" height="80" rx="8" stroke="#e03131" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<rect x="296.5" y="575.0" width="32" height="18" rx="8" stroke="#e03131" stroke-width="1" fill="#ffc9c9" opacity="1.0" />
+<text x="305.9" y="586.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#e03131" text-anchor="start" opacity="1.0">14</text>
+<text x="269.3" y="611.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Cloud</text>
+<text x="269.3" y="626.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Deploy + IaC</text>
+<defs><marker id="ah_4348217152_7741585803408373544" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#e03131" opacity="0.5"/></marker></defs><path d="M 402 609.0 L 412 609.0" stroke="#e03131" stroke-width="1" fill="none" opacity="0.5"  marker-end="url(#ah_4348217152_7741585803408373544)"/>
+<rect x="414" y="569.0" width="175" height="80" rx="8" stroke="#e03131" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<rect x="485.5" y="575.0" width="32" height="18" rx="8" stroke="#e03131" stroke-width="1" fill="#ffc9c9" opacity="1.0" />
+<text x="494.9" y="586.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#e03131" text-anchor="start" opacity="1.0">15</text>
+<text x="458.3" y="611.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">LLM Fallback</text>
+<text x="458.3" y="626.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">&amp; Retry</text>
+<defs><marker id="ah_4348215424_7741585803408373544" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#e03131" opacity="0.5"/></marker></defs><path d="M 591 609.0 L 601 609.0" stroke="#e03131" stroke-width="1" fill="none" opacity="0.5"  marker-end="url(#ah_4348215424_7741585803408373544)"/>
+<rect x="603" y="569.0" width="175" height="80" rx="8" stroke="#e03131" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<rect x="674.5" y="575.0" width="32" height="18" rx="8" stroke="#e03131" stroke-width="1" fill="#ffc9c9" opacity="1.0" />
+<text x="683.9" y="586.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#e03131" text-anchor="start" opacity="1.0">16</text>
+<text x="654.5" y="611.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Production</text>
+<text x="654.5" y="626.2" font-size="12" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Hardening</text>
+<defs><marker id="ah_4348218816_1073501317240951838" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#868e96" opacity="1.0"/></marker></defs><path d="M 50 702 L 1550 702" stroke="#868e96" stroke-width="2" fill="none" opacity="1.0"  marker-end="url(#ah_4348218816_1073501317240951838)"/>
+<rect x="450" y="717" width="60" height="26" rx="8" stroke="#1971c2" stroke-width="1" fill="#a5d8ff" opacity="1.0" />
+<text x="468.3" y="732.05" font-size="13" font-family="Virgil, Segoe UI Emoji" fill="#1971c2" text-anchor="start" opacity="1.0">DEV</text>
+<text x="518" y="726.5" font-size="10" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Config, tests,</text>
+<text x="518" y="739.0" font-size="10" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">linting</text>
+<rect x="630" y="717" width="60" height="26" rx="8" stroke="#2f9e44" stroke-width="1" fill="#b2f2bb" opacity="1.0" />
+<text x="652.2" y="732.05" font-size="13" font-family="Virgil, Segoe UI Emoji" fill="#2f9e44" text-anchor="start" opacity="1.0">QA</text>
+<text x="698" y="726.5" font-size="10" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Docker, CI,</text>
+<text x="698" y="739.0" font-size="10" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">security</text>
+<rect x="810" y="717" width="60" height="26" rx="8" stroke="#e8590c" stroke-width="1" fill="#ffd8a8" opacity="1.0" />
+<text x="812.7" y="732.05" font-size="13" font-family="Virgil, Segoe UI Emoji" fill="#e8590c" text-anchor="start" opacity="1.0">STAGING</text>
+<text x="878" y="726.5" font-size="10" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Metrics,</text>
+<text x="878" y="739.0" font-size="10" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">alerts</text>
+<rect x="990" y="717" width="60" height="26" rx="8" stroke="#e03131" stroke-width="1" fill="#ffc9c9" opacity="1.0" />
+<text x="1004.4" y="732.05" font-size="13" font-family="Virgil, Segoe UI Emoji" fill="#e03131" text-anchor="start" opacity="1.0">PROD</text>
+<text x="1058" y="726.5" font-size="10" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Deploy,</text>
+<text x="1058" y="739.0" font-size="10" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">hardening</text>
+</svg>

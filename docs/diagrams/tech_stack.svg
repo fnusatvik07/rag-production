@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="12.5 -15 1175.0 545" width="1175.0" height="545">
+<rect x="12.5" y="-15" width="1175.0" height="545" fill="#ffffff"/>
+<text x="480.0" y="49.0" font-size="40" font-family="Virgil, Segoe UI Emoji" fill="#1e1e1e" text-anchor="start" opacity="1.0">Tech Stack</text>
+<rect x="42.5" y="80" width="260" height="216" rx="8" stroke="#e8590c" stroke-width="2" fill="#ffd8a8" opacity="0.5" />
+<text x="126.30000000000001" y="110.7" font-size="22" font-family="Virgil, Segoe UI Emoji" fill="#e8590c" text-anchor="start" opacity="1.0">AI / ML</text>
+<rect x="54.5" y="130" width="236" height="42" rx="8" stroke="#e8590c" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<text x="64.5" y="148.75" font-size="15" font-family="Virgil, Segoe UI Emoji" fill="#e8590c" text-anchor="start" opacity="1.0">GPT-4o-mini</text>
+<text x="64.5" y="163.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Chat generation</text>
+<rect x="54.5" y="182" width="236" height="42" rx="8" stroke="#e8590c" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<text x="64.5" y="200.75" font-size="15" font-family="Virgil, Segoe UI Emoji" fill="#e8590c" text-anchor="start" opacity="1.0">ada-002</text>
+<text x="64.5" y="215.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Embeddings (1536d)</text>
+<rect x="54.5" y="234" width="236" height="42" rx="8" stroke="#e8590c" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<text x="64.5" y="252.75" font-size="15" font-family="Virgil, Segoe UI Emoji" fill="#e8590c" text-anchor="start" opacity="1.0">tiktoken</text>
+<text x="64.5" y="267.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Token counting</text>
+<rect x="327.5" y="80" width="260" height="216" rx="8" stroke="#6741d9" stroke-width="2" fill="#d0bfff" opacity="0.5" />
+<text x="431.1" y="110.7" font-size="22" font-family="Virgil, Segoe UI Emoji" fill="#6741d9" text-anchor="start" opacity="1.0">Data</text>
+<rect x="339.5" y="130" width="236" height="42" rx="8" stroke="#6741d9" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<text x="349.5" y="148.75" font-size="15" font-family="Virgil, Segoe UI Emoji" fill="#6741d9" text-anchor="start" opacity="1.0">Milvus</text>
+<text x="349.5" y="163.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Vector database</text>
+<rect x="339.5" y="182" width="236" height="42" rx="8" stroke="#6741d9" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<text x="349.5" y="200.75" font-size="15" font-family="Virgil, Segoe UI Emoji" fill="#6741d9" text-anchor="start" opacity="1.0">Zilliz Cloud</text>
+<text x="349.5" y="215.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Managed hosting</text>
+<rect x="339.5" y="234" width="236" height="42" rx="8" stroke="#6741d9" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<text x="349.5" y="252.75" font-size="15" font-family="Virgil, Segoe UI Emoji" fill="#6741d9" text-anchor="start" opacity="1.0">pypdf</text>
+<text x="349.5" y="267.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">PDF text extraction</text>
+<rect x="612.5" y="80" width="260" height="268" rx="8" stroke="#2f9e44" stroke-width="2" fill="#b2f2bb" opacity="0.5" />
+<text x="696.3" y="110.7" font-size="22" font-family="Virgil, Segoe UI Emoji" fill="#2f9e44" text-anchor="start" opacity="1.0">Backend</text>
+<rect x="624.5" y="130" width="236" height="42" rx="8" stroke="#2f9e44" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<text x="634.5" y="148.75" font-size="15" font-family="Virgil, Segoe UI Emoji" fill="#2f9e44" text-anchor="start" opacity="1.0">FastAPI</text>
+<text x="634.5" y="163.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">REST API framework</text>
+<rect x="624.5" y="182" width="236" height="42" rx="8" stroke="#2f9e44" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<text x="634.5" y="200.75" font-size="15" font-family="Virgil, Segoe UI Emoji" fill="#2f9e44" text-anchor="start" opacity="1.0">Uvicorn</text>
+<text x="634.5" y="215.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">ASGI server</text>
+<rect x="624.5" y="234" width="236" height="42" rx="8" stroke="#2f9e44" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<text x="634.5" y="252.75" font-size="15" font-family="Virgil, Segoe UI Emoji" fill="#2f9e44" text-anchor="start" opacity="1.0">python-dotenv</text>
+<text x="634.5" y="267.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Config management</text>
+<rect x="624.5" y="286" width="236" height="42" rx="8" stroke="#2f9e44" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<text x="634.5" y="304.75" font-size="15" font-family="Virgil, Segoe UI Emoji" fill="#2f9e44" text-anchor="start" opacity="1.0">python-multipart</text>
+<text x="634.5" y="319.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">File uploads</text>
+<rect x="897.5" y="80" width="260" height="320" rx="8" stroke="#1971c2" stroke-width="2" fill="#a5d8ff" opacity="0.5" />
+<text x="974.7" y="110.7" font-size="22" font-family="Virgil, Segoe UI Emoji" fill="#1971c2" text-anchor="start" opacity="1.0">Frontend</text>
+<rect x="909.5" y="130" width="236" height="42" rx="8" stroke="#1971c2" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<text x="919.5" y="148.75" font-size="15" font-family="Virgil, Segoe UI Emoji" fill="#1971c2" text-anchor="start" opacity="1.0">React 19</text>
+<text x="919.5" y="163.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">UI framework</text>
+<rect x="909.5" y="182" width="236" height="42" rx="8" stroke="#1971c2" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<text x="919.5" y="200.75" font-size="15" font-family="Virgil, Segoe UI Emoji" fill="#1971c2" text-anchor="start" opacity="1.0">TypeScript</text>
+<text x="919.5" y="215.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Type safety</text>
+<rect x="909.5" y="234" width="236" height="42" rx="8" stroke="#1971c2" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<text x="919.5" y="252.75" font-size="15" font-family="Virgil, Segoe UI Emoji" fill="#1971c2" text-anchor="start" opacity="1.0">Vite</text>
+<text x="919.5" y="267.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Build + dev server</text>
+<rect x="909.5" y="286" width="236" height="42" rx="8" stroke="#1971c2" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<text x="919.5" y="304.75" font-size="15" font-family="Virgil, Segoe UI Emoji" fill="#1971c2" text-anchor="start" opacity="1.0">Tailwind CSS</text>
+<text x="919.5" y="319.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Utility-first styling</text>
+<rect x="909.5" y="338" width="236" height="42" rx="8" stroke="#1971c2" stroke-width="1" fill="#ffffff" opacity="1.0" />
+<text x="919.5" y="356.75" font-size="15" font-family="Virgil, Segoe UI Emoji" fill="#1971c2" text-anchor="start" opacity="1.0">lucide-react</text>
+<text x="919.5" y="371.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Icon library</text>
+<rect x="112.5" y="430" width="150" height="70" rx="8" stroke="#1971c2" stroke-width="1" fill="#f8f9fa" opacity="1.0" />
+<text x="158.7" y="458.4" font-size="24" font-family="Virgil, Segoe UI Emoji" fill="#1971c2" text-anchor="start" opacity="1.0">1536</text>
+<text x="154.5" y="477.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Embedding</text>
+<text x="154.5" y="491.1" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">dimensions</text>
+<rect x="277.5" y="430" width="150" height="70" rx="8" stroke="#e8590c" stroke-width="1" fill="#f8f9fa" opacity="1.0" />
+<text x="330.9" y="458.4" font-size="24" font-family="Virgil, Segoe UI Emoji" fill="#e8590c" text-anchor="start" opacity="1.0">500</text>
+<text x="319.5" y="477.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Tokens per</text>
+<text x="319.5" y="491.1" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">chunk</text>
+<rect x="442.5" y="430" width="150" height="70" rx="8" stroke="#e67700" stroke-width="1" fill="#f8f9fa" opacity="1.0" />
+<text x="503.1" y="458.4" font-size="24" font-family="Virgil, Segoe UI Emoji" fill="#e67700" text-anchor="start" opacity="1.0">80</text>
+<text x="494.4" y="477.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Token</text>
+<text x="494.4" y="491.1" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">overlap</text>
+<rect x="607.5" y="430" width="150" height="70" rx="8" stroke="#6741d9" stroke-width="1" fill="#f8f9fa" opacity="1.0" />
+<text x="646.5" y="458.4" font-size="24" font-family="Virgil, Segoe UI Emoji" fill="#6741d9" text-anchor="start" opacity="1.0">Top-5</text>
+<text x="652.8" y="477.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Retrieval</text>
+<text x="652.8" y="491.1" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">depth</text>
+<rect x="772.5" y="430" width="150" height="70" rx="8" stroke="#2f9e44" stroke-width="1" fill="#f8f9fa" opacity="1.0" />
+<text x="818.7" y="458.4" font-size="24" font-family="Virgil, Segoe UI Emoji" fill="#2f9e44" text-anchor="start" opacity="1.0">&lt; 2s</text>
+<text x="807.9" y="477.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Avg response</text>
+<text x="807.9" y="491.1" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">time</text>
+<rect x="937.5" y="430" width="150" height="70" rx="8" stroke="#0c8599" stroke-width="1" fill="#f8f9fa" opacity="1.0" />
+<text x="962.1" y="458.4" font-size="24" font-family="Virgil, Segoe UI Emoji" fill="#0c8599" text-anchor="start" opacity="1.0">&lt; $0.02</text>
+<text x="986.1" y="477.35" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">Cost per</text>
+<text x="986.1" y="491.1" font-size="11" font-family="Virgil, Segoe UI Emoji" fill="#868e96" text-anchor="start" opacity="1.0">question</text>
+</svg>
