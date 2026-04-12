@@ -73,16 +73,20 @@ npm run dev
 curl http://localhost:8000/api/health | python -m json.tool
 
 # List documents
-curl http://localhost:8000/api/v1/documents | python -m json.tool
+curl http://localhost:8000/api/documents | python -m json.tool
 
-# Upload a PDF
-curl -X POST http://localhost:8000/upload -F "file=@uploads/sample.pdf"
+# Upload the test PDF
+curl -X POST http://localhost:8000/api/documents/upload \
+  -F "file=@tests/fixtures/test.pdf"
 
 # Ask a question
-curl -X POST http://localhost:8000/chat \
+curl -X POST http://localhost:8000/api/chat \
   -H "Content-Type: application/json" \
-  -d '{"message": "What is this document about?"}'
+  -d '{"question": "What is this document about?"}'
 ```
+
+> **Note:** This branch has no `/v1/` prefix — all routes are under `/api/` directly.
+> Branch 01 introduces API versioning (`/api/v1/`).
 
 ### Cleanup (before switching branches)
 
