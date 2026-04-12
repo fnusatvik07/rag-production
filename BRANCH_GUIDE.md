@@ -10,11 +10,11 @@
 
 | File | What Changed |
 |------|-------------|
-| `src/rag_pipeline/auth.py` | **NEW** — JWT tokens, API key validation, role-based access (admin/user) |
+| `src/rag_pipeline/auth.py` | **NEW** - JWT tokens, API key validation, role-based access (admin/user) |
 | `src/rag_pipeline/api.py` | Added auth dependencies to protected endpoints |
 | `src/rag_pipeline/config.py` | Added `auth_enabled`, `jwt_secret`, `api_keys` settings |
-| `tests/unit/test_auth.py` | **NEW** — Auth module unit tests |
-| `tests/integration/test_auth_api.py` | **NEW** — API auth integration tests |
+| `tests/unit/test_auth.py` | **NEW** - Auth module unit tests |
+| `tests/integration/test_auth_api.py` | **NEW** - API auth integration tests |
 | `.env.example` | Added JWT_SECRET, API_KEYS, AUTH_ENABLED |
 | `pyproject.toml` | Added `pyjwt` dependency |
 
@@ -53,7 +53,7 @@ AUTH_ENABLED=true JWT_SECRET=my-dev-key uv run uvicorn rag_pipeline.api:app --po
 
 # Same endpoint now requires auth:
 curl http://localhost:8000/api/v1/documents
-# 401 Unauthorized — "Not authenticated"
+# 401 Unauthorized - "Not authenticated"
 
 # Use an API key:
 curl -H "X-API-Key: test-api-key" http://localhost:8000/api/v1/documents
@@ -117,9 +117,9 @@ lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 ## Auth Architecture
 
 ```
-Request → API Key check → OK (stateless, simple)
+Request -> API Key check -> OK (stateless, simple)
           ↓ (no API key)
-        JWT Bearer token → Decode → Check role → OK
+        JWT Bearer token -> Decode -> Check role -> OK
           ↓ (no token)
         401 Unauthorized
 ```
@@ -131,8 +131,8 @@ Request → API Key check → OK (stateless, simple)
 
 ---
 
-## Teaching Summary
+## Summary
 
-> "Never ship an unprotected API. API keys for service-to-service calls, JWT tokens for user sessions. Role-based access controls who can do what. And notice: auth is toggled by config (`AUTH_ENABLED`), so dev can still be easy while prod is locked down."
+Never ship an unprotected API. API keys for service-to-service calls, JWT tokens for user sessions. Role-based access controls who can do what. And notice: auth is toggled by config (`AUTH_ENABLED`), so dev can still be easy while prod is locked down.
 
-**Next:** `git checkout 09-security-and-guardrails` — Prompt injection protection, PII detection, rate limiting.
+**Next:** `git checkout 09-security-and-guardrails` - Prompt injection protection, PII detection, rate limiting.
