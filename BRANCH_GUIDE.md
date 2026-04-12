@@ -10,8 +10,8 @@
 
 | File | What Changed |
 |------|-------------|
-| `.github/workflows/ci.yml` | **NEW** — Main CI pipeline: lint -> typecheck -> security -> test -> docker build |
-| `.github/workflows/evals.yml` | **NEW** — Separate RAG evaluation workflow (manual trigger, expensive) |
+| `.github/workflows/ci.yml` | **NEW** - Main CI pipeline: lint -> typecheck -> security -> test -> docker build |
+| `.github/workflows/evals.yml` | **NEW** - Separate RAG evaluation workflow (manual trigger, expensive) |
 
 ---
 
@@ -37,9 +37,9 @@ cat .github/workflows/evals.yml
 
 ```bash
 # The CI pipeline has these jobs (in order):
-# 1. quality    — black, ruff, mypy, bandit (parallel)
-# 2. test       — unit + integration tests with coverage
-# 3. docker     — build Docker image + Trivy security scan
+# 1. quality    - black, ruff, mypy, bandit (parallel)
+# 2. test       - unit + integration tests with coverage
+# 3. docker     - build Docker image + Trivy security scan
 ```
 
 > "Notice the pipeline mirrors what `make ci` does locally. Same checks, same order. If it passes locally, it passes in CI."
@@ -99,8 +99,8 @@ lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 
 ---
 
-## Teaching Summary
+## Summary
 
-> "CI automates the gatekeeping. No human should have to remember to run linters, tests, and security scans. Push the code, CI runs everything, and blocks the merge if anything fails. Evals run separately because they're expensive — they are not needed on every commit."
+CI automates the gatekeeping. No human should have to remember to run linters, tests, and security scans. Push the code, CI runs everything, and blocks the merge if anything fails. Evals run separately because they're expensive - they are not needed on every commit.
 
-**Next:** `git checkout 08-auth` — JWT authentication, API keys, and role-based access.
+**Next:** `git checkout 08-auth` - JWT authentication, API keys, and role-based access.
