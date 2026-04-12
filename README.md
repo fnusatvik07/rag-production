@@ -6,90 +6,19 @@ A full-stack Retrieval-Augmented Generation app. Upload documents, ask questions
 
 ---
 
-## Architecture
+## Architecture Diagrams
 
-> Architecture diagrams are in [`docs/diagrams/`](docs/diagrams/) as Excalidraw files. Open them at [excalidraw.com](https://excalidraw.com) or in the VS Code Excalidraw extension.
+Interactive architecture diagrams are in [`docs/diagrams/`](docs/diagrams/) as Excalidraw files. Open them at [excalidraw.com](https://excalidraw.com) or install the [VS Code Excalidraw extension](https://marketplace.visualstudio.com/items?itemName=pomdtr.excalidraw-editor).
 
-### System Architecture
+To regenerate diagrams after changes: `python3 docs/generate_diagrams.py`
 
-```
-┌──────────────────────────────────────────────────────┐
-│                      Frontend                         │
-│          React 19 + TypeScript + Vite                │
-│   ┌──────────┐  ┌──────────┐  ┌──────────────┐      │
-│   │ Landing  │  │ Chat UI  │  │ Doc Library  │      │
-│   └──────────┘  └──────────┘  └──────────────┘      │
-│              Tailwind CSS + lucide-react              │
-└──────────────────────┬───────────────────────────────┘
-                       │ /api/* proxy (Vite)
-┌──────────────────────▼───────────────────────────────┐
-│                      Backend                          │
-│              FastAPI + Uvicorn                        │
-│   ┌───────┐  ┌───────────┐  ┌────────┐  ┌─────┐    │
-│   │  API  │  │ RAG Pipeline│ │ Config │  │ CLI │    │
-│   └───┬───┘  └─────┬─────┘  └────────┘  └─────┘    │
-└───────┼────────────┼─────────────────────────────────┘
-        │            │
-   ┌────▼────┐  ┌────▼──────────────┐  ┌──────────────┐
-   │ OpenAI  │  │ Milvus / Zilliz  │  │ Local Storage│
-   │  API    │  │  Cloud           │  │  uploads/    │
-   │         │  │                  │  │              │
-   │ ada-002 │  │ Vector DB        │  │ metadata.json│
-   │ GPT-4o  │  │ COSINE index     │  │              │
-   └─────────┘  └──────────────────┘  └──────────────┘
-```
-
-### RAG Pipeline
-
-```
-INGEST (once per document)              QUERY (per question)
-─────────────────────────               ────────────────────────
-                                        
-  Document (PDF/TXT/MD)                   User Question
-         │                                      │
-         ▼                                      ▼
-  ┌─────────────────┐                   ┌─────────────────┐
-  │ Text Extraction │                   │ Query Embedding │
-  │ pypdf (by page) │                   │ 1 ada-002 call  │
-  └────────┬────────┘                   └────────┬────────┘
-           ▼                                     ▼
-  ┌─────────────────┐                   ┌─────────────────┐
-  │    Chunking     │                   │  Vector Search  │
-  │ 500 tok / 80 ov │                   │ top-5 cosine    │
-  └────────┬────────┘                   └────────┬────────┘
-           ▼                                     ▼
-  ┌─────────────────┐                   ┌─────────────────┐
-  │   Embedding     │                   │ Context Assembly│
-  │ ada-002 → 1536d │                   │ query + chunks  │
-  └────────┬────────┘                   └────────┬────────┘
-           ▼                                     ▼
-  ┌─────────────────┐                   ┌─────────────────┐
-  │ Vector Storage  │                   │ LLM Generation  │
-  │ Milvus/Zilliz   │                   │ GPT-4o-mini     │
-  └─────────────────┘                   └────────┬────────┘
-                                                 ▼
-                                        ┌─────────────────┐
-                                        │  Cited Answer   │
-                                        │ + source pages  │
-                                        └─────────────────┘
-```
-
-### Production Roadmap
-
-This project follows a 16-branch progression from prototype to production:
-
-```
-DEV (Branches 0–5)        QA (Branches 6–10)       STAGING (11–13)      PROD (14–16)
-────────────────────       ──────────────────        ───────────────      ─────────────
- 0 Base App                 6 Docker                 11 Observability     14 Cloud Deploy
- 1 Config & Structure       7 CI/CD                  12 Monitoring        15 LLM Fallback
- 2 Logging & Errors         8 Auth                   13 Secrets Mgmt      16 Hardening
- 3 Testing & Evals          9 Security
- 4 Pre-commit Hooks        10 Load Testing
- 5 Makefile
-```
-
-> See the full roadmap diagram: [`docs/diagrams/production_roadmap.excalidraw`](docs/diagrams/production_roadmap.excalidraw)
+| Diagram | What it shows | File |
+|---------|--------------|------|
+| **System Architecture** | Frontend ↔ Backend ↔ OpenAI + Milvus, all sub-components, tech badges, API endpoints | [`system_architecture.excalidraw`](docs/diagrams/system_architecture.excalidraw) |
+| **RAG Pipeline** | Side-by-side Ingest Flow (5 steps) and Query Flow (6 steps) with annotations and cost info | [`rag_pipeline.excalidraw`](docs/diagrams/rag_pipeline.excalidraw) |
+| **Data Flow** | Document → modules → Milvus storage (with table schema) → query path with cost badges | [`data_flow.excalidraw`](docs/diagrams/data_flow.excalidraw) |
+| **Production Roadmap** | 16 branches across 4 environments (DEV → QA → STAGING → PROD) as swim lanes | [`production_roadmap.excalidraw`](docs/diagrams/production_roadmap.excalidraw) |
+| **Tech Stack** | All dependencies grouped by category (AI/ML, Data, Backend, Frontend) with key metrics | [`tech_stack.excalidraw`](docs/diagrams/tech_stack.excalidraw) |
 
 ---
 
