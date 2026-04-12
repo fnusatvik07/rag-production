@@ -27,6 +27,10 @@
 ## Commands to Run
 
 ```bash
+# Kill any existing processes on the ports
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
+
 # 1. Switch to this branch
 git checkout 16-production-hardening
 uv sync
@@ -47,7 +51,7 @@ curl -N http://localhost:8000/api/v1/chat/stream \
   -d '{"message": "Explain what this document covers"}'
 ```
 
-Students see tokens arriving one by one:
+Tokens arrive one by one:
 ```
 data: {"token": "The"}
 
@@ -67,7 +71,7 @@ data: {"done": true, "model": "gpt-4o-mini", "provider": "openai"}
 cat src/rag_pipeline/streaming.py
 ```
 
-> "SSE (Server-Sent Events) delivers tokens as they're generated. The user sees the answer building in real-time instead of waiting 3-5 seconds for the full response. Same pattern ChatGPT uses."
+> "SSE (Server-Sent Events) delivers tokens as they are generated. The user sees the answer building in real-time instead of waiting 3-5 seconds for the full response. Same pattern ChatGPT uses."
 
 ### Semantic Cache Demo
 
@@ -98,7 +102,7 @@ curl http://localhost:8000/api/v1/cache/stats | python -m json.tool
 cat src/rag_pipeline/cache.py
 ```
 
-> "Traditional caches match exact strings. Our semantic cache matches by MEANING — 'What is ML?' and 'Explain ML' hit the same cache entry. This saves LLM costs and improves latency."
+> "Traditional caches match exact strings. The semantic cache matches by MEANING — 'What is ML?' and 'Explain ML' hit the same cache entry. This saves LLM costs and improves latency."
 
 ### Async Ingestion Queue Demo
 
@@ -122,7 +126,7 @@ curl http://localhost:8000/api/v1/ingestion/jobs | python -m json.tool
 cat src/rag_pipeline/queue.py
 ```
 
-> "Ingestion is slow (PDF parsing + chunking + embedding). Without a queue, the user waits 30 seconds for the upload to finish. With async queue, the upload returns immediately with a job ID, and processing happens in the background."
+> "Ingestion is slow (PDF parsing + chunking + embedding). Without a queue, the user waits 30 seconds for the upload to finish. With the async queue, the upload returns immediately with a job ID, and processing happens in the background."
 
 ### Production Deploy Workflow
 
@@ -132,10 +136,28 @@ cat .github/workflows/deploy-prod.yml
 
 > "Production deploys require typing 'deploy' to confirm, CI must have passed, and the GitHub environment has an approval gate. Multiple humans must approve before code reaches production."
 
+### Start the Frontend
+
+```bash
+# Start the frontend (separate terminal)
+cd frontend
+npm install
+npm run dev
+# Open http://localhost:5173
+```
+
 ### Run all tests (237 total!)
 
 ```bash
 uv run pytest tests/unit/ tests/integration/ -v
+```
+
+### Cleanup
+
+```bash
+# Cleanup (before switching branches)
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 ```
 
 ---
@@ -181,7 +203,7 @@ curl -N "http://${ALB_URL}/api/v1/chat/stream" \
   -d '{"message": "Hello from production!"}'
 ```
 
-### Cleanup
+### AWS Cleanup
 
 ```bash
 cd infra/terraform
@@ -212,6 +234,6 @@ User → ALB (HTTPS) → ECS Fargate (2 tasks)
 
 ## Teaching Summary
 
-> "This is it. We started with a prototype that had zero production features. Now we have: structured logging, 237 tests, pre-commit hooks, Docker, CI/CD, auth, security guardrails, load testing, Prometheus metrics, LangSmith tracing, secrets management, Terraform IaC, multi-provider fallback with circuit breakers, SSE streaming, semantic caching, async ingestion, and production deploy with approval gates. Deployed across 3 clouds: Azure (DEV), GCP (QA), AWS (STAGING + PROD). That's what production-grade looks like."
+> "This is it. The project started with a prototype that had zero production features. Now it has: structured logging, 237 tests, pre-commit hooks, Docker, CI/CD, auth, security guardrails, load testing, Prometheus metrics, LangSmith tracing, secrets management, Terraform IaC, multi-provider fallback with circuit breakers, SSE streaming, semantic caching, async ingestion, and production deploy with approval gates. Deployed across 3 clouds: Azure (DEV), GCP (QA), AWS (STAGING + PROD). That is what production-grade looks like."
 
-**This is the final branch. `main` branch contains all of this merged together.**
+**This is the final branch. The `main` branch contains all of this merged together.**
