@@ -1,5 +1,59 @@
 # Branch Tasks
 
+## `13-secrets-management`
+
+### What was done and why
+
+| Change | What | Why it matters |
+|--------|------|----------------|
+| **Secrets manager abstraction** | `SecretsBackend` ABC with `get_secret(key, default)` interface | Decouples secret retrieval from storage. Swap backends without changing application code. Same Settings object works in dev (.env), Docker (file mounts), and prod (Vault). |
+| **Env backend (default)** | `EnvSecretsBackend` — reads from `os.environ` | Zero-config for development. Works with `.env` files via pydantic-settings. No new tools needed. Default backend when `SECRETS_BACKEND` is unset. |
+| **File backend** | `FileSecretsBackend` — reads from `/run/secrets/<key>` with env fallback | Docker Swarm and Kubernetes mount secrets as files. This backend reads them automatically. Falls back to env vars for non-secret config. File takes precedence over env var (secure override). |
+| **Vault backend** | `VaultSecretsBackend` — reads from HashiCorp Vault KV v2 with caching | Enterprise-grade. Secrets are centralized, audited, and rotatable. Lazy-loads all secrets on first access, then caches. Falls back to env if hvac isn't installed or Vault is unreachable. |
+| **`Settings.load_secrets()`** | Overrides `openai_api_key`, `milvus_token`, `jwt_secret`, `langsmith_api_key` from backend | One method call loads all sensitive values from the active backend. Called after `Settings.from_env()`. Only overrides non-empty values — won't blank out existing config. |
+| **Factory function** | `get_secrets_backend()` reads `SECRETS_BACKEND` env var, returns the right backend | Single point of backend selection. Case-insensitive. Falls back to env if unknown backend specified. |
+| **17 new tests** | Env (3), File (6), Vault (2), Factory (5), Settings integration (1) | Every backend tested: reads, defaults, fallbacks, precedence, edge cases. Factory tested: default, file, vault, unknown, case-insensitive. |
+
+### Backend comparison
+
+| Backend | Use Case | Setup | Secret Rotation |
+|---------|----------|-------|-----------------|
+| `env` | Local dev | `.env` file | Restart app |
+| `file` | Docker/K8s | Mount to `/run/secrets/` | Update file, restart container |
+| `vault` | Production | Vault server + `hvac` library | Vault handles rotation, app caches |
+
+### How to use
+
+```bash
+# Dev (default) — secrets in .env file
+SECRETS_BACKEND=env
+
+# Docker Swarm — secrets as files
+SECRETS_BACKEND=file
+# Docker mounts secrets to /run/secrets/openai_api_key, etc.
+
+# Kubernetes — secrets as mounted volumes
+SECRETS_BACKEND=file
+SECRETS_DIR=/etc/secrets
+
+# HashiCorp Vault
+SECRETS_BACKEND=vault
+VAULT_ADDR=https://vault.example.com
+VAULT_TOKEN=your-vault-token
+# pip install hvac
+```
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `src/rag_pipeline/secrets.py` | **NEW** — SecretsBackend ABC, Env/File/Vault backends, factory |
+| `src/rag_pipeline/config.py` | Added `secrets_backend` setting, `load_secrets()` method |
+| `.env.example` | Added secrets management section |
+| `tests/unit/test_secrets.py` | **NEW** — 17 unit tests |
+
+---
+
 ## `12-monitoring`
 
 ### What was done and why

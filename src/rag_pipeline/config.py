@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     langsmith_endpoint: str = "https://api.smith.langchain.com"
     langsmith_project: str = "documind-rag"
 
+    # Secrets management
+    secrets_backend: str = "env"  # "env" | "file" | "vault"
+
     @field_validator("milvus_token", mode="before")
     @classmethod
     def _milvus_token_fallback(cls, v: str) -> str:
@@ -77,3 +80,26 @@ class Settings(BaseSettings):
     def from_env(cls) -> Settings:
         """Backward-compatible factory — just calls the constructor."""
         return cls()
+
+    def load_secrets(self) -> None:
+        """Override sensitive settings from the secrets backend.
+
+        Only overrides values that the backend actually provides
+        (non-empty). Safe to call multiple times.
+        """
+        from rag_pipeline.secrets import get_secrets_backend
+
+        backend = get_secrets_backend()
+
+        # Map of secret keys → Settings field names
+        secret_fields = {  # pragma: allowlist secret
+            "OPENAI_API_KEY": "openai_api_key",  # pragma: allowlist secret
+            "MILVUS_TOKEN": "milvus_token",  # pragma: allowlist secret
+            "JWT_SECRET": "jwt_secret",  # pragma: allowlist secret
+            "LANGSMITH_API_KEY": "langsmith_api_key",  # pragma: allowlist secret
+        }
+
+        for env_key, field_name in secret_fields.items():
+            value = backend.get_secret(env_key)
+            if value:
+                object.__setattr__(self, field_name, value)
