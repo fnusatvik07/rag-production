@@ -1,9 +1,7 @@
-# Branch 16: Production Hardening + PROD Deployment (AWS)
+# DocuMind RAG - Production Ready
 
 **Environment:** PROD
-**Previous Branch:** `15-llm-fallback-and-retry`
-**Next Branch:** None - this is the final branch!
-**DEPLOY CHECKPOINT: Deploy PROD to AWS ECS Fargate**
+**Branch:** `main` - all features merged
 
 ---
 
@@ -24,30 +22,38 @@
 
 ---
 
-## Commands to Run
+## Setup
 
 ```bash
-# 1. Switch to this branch
-git checkout 16-production-hardening
+git checkout -- . 2>/dev/null; git clean -fd -- uv.lock 2>/dev/null; git checkout main
 uv sync
 
-# 2. See all changes in this branch
-git diff 15-llm-fallback-and-retry..16-production-hardening --stat
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
 ```
 
-### SSE Streaming Demo
+---
+
+## Try It
+
+### 1. Start the server
 
 ```bash
-# Start the server
 uv run uvicorn rag_pipeline.api:app --port 8000 --reload
+```
 
-# Stream a response (tokens arrive in real-time)
+### 2. Test SSE streaming
+
+In another terminal:
+
+```bash
 curl -N http://localhost:8000/api/v1/chat/stream \
   -H "Content-Type: application/json" \
   -d '{"message": "Explain what this document covers"}'
 ```
 
-Expected output - tokens arriving one by one:
+Tokens arrive one at a time as SSE events:
+
 ```
 data: {"token": "The"}
 
@@ -55,163 +61,106 @@ data: {"token": " document"}
 
 data: {"token": " covers"}
 
-data: {"token": " the"}
-
 ...
 
 data: {"done": true, "model": "gpt-4o-mini", "provider": "openai"}
 ```
 
-```bash
-# Show the streaming code
-cat src/rag_pipeline/streaming.py
-```
+The `-N` flag disables curl buffering so you see each token as it arrives. This is the same pattern ChatGPT uses - the user sees the answer building in real time instead of waiting 3-5 seconds for the full response.
 
-SSE (Server-Sent Events) delivers tokens as they are generated. The user sees the answer building in real-time instead of waiting 3-5 seconds for the full response. Same pattern ChatGPT uses.
-
-### Semantic Cache Demo
+### 3. Test semantic caching
 
 ```bash
-# Ask a question
+# First request - hits the LLM (takes ~2 seconds)
 curl -X POST http://localhost:8000/api/v1/chat \
   -H "Content-Type: application/json" \
   -d '{"message": "What is machine learning?"}'
-# Takes ~2 seconds (LLM call)
 
-# Ask the SAME question again
+# Same question again - instant response from cache
 curl -X POST http://localhost:8000/api/v1/chat \
   -H "Content-Type: application/json" \
   -d '{"message": "What is machine learning?"}'
-# Instant response! (cache hit)
 
-# Ask a SIMILAR question (cosine similarity > 0.95)
+# Similar question with different wording - also cached
 curl -X POST http://localhost:8000/api/v1/chat \
   -H "Content-Type: application/json" \
   -d '{"message": "Explain machine learning to me"}'
-# Also cached! Semantic similarity matches even with different wording
-
-# Check cache stats
-curl http://localhost:8000/api/v1/cache/stats | python -m json.tool
 ```
 
+The semantic cache compares query embeddings using cosine similarity. If the similarity exceeds 0.95 (configurable via `CACHE_SIMILARITY_THRESHOLD`), the cached answer is returned. "What is ML?" and "Explain ML" match because they mean the same thing, even though the words differ.
+
+### 4. Check cache stats
+
 ```bash
-cat src/rag_pipeline/cache.py
+curl http://localhost:8000/api/v1/cache/stats | python3 -m json.tool
 ```
 
-Traditional caches match exact strings. The semantic cache matches by MEANING - "What is ML?" and "Explain ML" hit the same cache entry. This saves LLM costs and improves latency.
+Shows size, max size, total hits, similarity threshold, and TTL. Cache entries expire after `CACHE_TTL_SECONDS` (default 3600).
 
-### Async Ingestion Queue Demo
+### 5. Clear the cache
 
 ```bash
-# Upload a document (returns immediately)
+curl -X POST http://localhost:8000/api/v1/cache/clear
+```
+
+### 6. Test async ingestion
+
+```bash
+# Upload a document - returns immediately with a job ID
 curl -X POST http://localhost:8000/api/v1/documents/upload \
   -F "file=@uploads/sample.pdf"
-# Returns: {"job_id": "a1b2c3d4e5f6", "status": "queued"}
-
-# Check job status
-curl http://localhost:8000/api/v1/ingestion/jobs/a1b2c3d4e5f6
-# {"status": "processing", "chunks_created": 0}
-# ... wait ...
-# {"status": "completed", "chunks_created": 42}
-
-# List all jobs
-curl http://localhost:8000/api/v1/ingestion/jobs | python -m json.tool
 ```
+
+The response is immediate: `{"job_id": "a1b2c3d4e5f6", "status": "queued"}`. Processing happens in a background thread.
 
 ```bash
-cat src/rag_pipeline/queue.py
+# Check job status (replace with your job_id)
+curl http://localhost:8000/api/v1/ingestion/jobs | python3 -m json.tool
 ```
 
-Ingestion is slow (PDF parsing + chunking + embedding). Without a queue, the user waits 30 seconds for the upload to finish. With the async queue, the upload returns immediately with a job ID, and processing happens in the background.
+Jobs progress from `queued` to `processing` to `completed` (or `failed`). Without the queue, the upload endpoint would block for 30+ seconds while it parses, chunks, and embeds the document.
 
-### Production Deploy Workflow
+### 7. Look at the production deploy workflow
 
 ```bash
 cat .github/workflows/deploy-prod.yml
 ```
 
-Production deploys require typing "deploy" to confirm, CI must have passed, and the GitHub environment has an approval gate. Multiple humans must approve before code reaches production.
+Production deploys require typing "deploy" to confirm. The workflow checks that CI passed on the commit and uses a GitHub environment with an approval gate. Multiple safeguards prevent accidental production deploys.
 
-### Run all tests (237 total!)
+### 8. Run the full test suite
 
 ```bash
 uv run pytest tests/unit/ tests/integration/ -v
 ```
 
----
-
-## DEPLOY PROD TO AWS
-
-### Prerequisites
-
-Same AWS credentials as Branch 13 staging deploy.
-
-### Deploy
-
-```bash
-# Option 1: Script
-chmod +x infra/terraform/deploy.sh
-./infra/terraform/deploy.sh prod
-
-# Option 2: Manual Terraform
-cd infra/terraform
-terraform init
-terraform apply -var-file=env/prod.tfvars
-
-# Build, push, deploy
-ECR_URI="$(terraform output -raw ecr_repository_url)"
-docker build -t "${ECR_URI}:latest" ../..
-aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin "${ECR_URI%%/*}"
-docker push "${ECR_URI}:latest"
-
-aws ecs update-service --cluster documind-prod --service documind --force-new-deployment
-aws ecs wait services-stable --cluster documind-prod --services documind
-
-# Option 3: GitHub Actions (recommended for real prod)
-# Go to GitHub -> Actions -> Deploy to Production -> Run workflow -> type "deploy"
-```
-
-### Verify production
-
-```bash
-ALB_URL="$(terraform output -raw alb_dns_name)"
-curl "http://${ALB_URL}/api/health" | python -m json.tool
-curl -N "http://${ALB_URL}/api/v1/chat/stream" \
-  -H "Content-Type: application/json" \
-  -d '{"message": "Hello from production!"}'
-```
-
-### Cleanup
-
-```bash
-cd infra/terraform
-terraform destroy -var-file=env/prod.tfvars
-```
+237 tests across unit and integration suites cover every feature from Branch 01 through 16.
 
 ---
 
-## The Final Architecture
+## Frontend
 
+```bash
+cd frontend
+npm install
+npm run dev
 ```
-User -> ALB (HTTPS) -> ECS Fargate (2 tasks)
-                        ├── FastAPI + Uvicorn
-                        ├── Auth (JWT/API Key)
-                        ├── Guardrails (injection/PII)
-                        ├── Semantic Cache (in-memory)
-                        ├── RAG Pipeline
-                        │   ├── Embedder (OpenAI ada-002)
-                        │   ├── Vector Store (Zilliz Cloud)
-                        │   └── Generator (FallbackChain: OpenAI -> Anthropic -> Local)
-                        ├── Async Queue (background ingestion)
-                        ├── SSE Streaming
-                        ├── Prometheus Metrics (/metrics)
-                        └── LangSmith Tracing
+
+Open http://localhost:5173 - the chat now uses SSE streaming, so tokens appear in real time. Repeated questions return instantly from the semantic cache. Document uploads return immediately with job tracking.
+
+---
+
+## Cleanup
+
+```bash
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 ```
 
 ---
 
 ## Summary
 
-This is the final branch. The project started with a prototype that had zero production features. Now it has: structured logging, 237 tests, pre-commit hooks, Docker, CI/CD, auth, security guardrails, load testing, Prometheus metrics, LangSmith tracing, secrets management, Terraform IaC, multi-provider fallback with circuit breakers, SSE streaming, semantic caching, async ingestion, and production deploy with approval gates. Deployed across 3 clouds: Azure (DEV), GCP (QA), AWS (STAGING + PROD). That is what production-grade looks like.
+This is the production-ready main branch with all 16 branches merged. It includes structured logging, 237 tests, pre-commit hooks, Docker, CI/CD, auth, security guardrails, load testing, Prometheus metrics, LangSmith tracing, secrets management, Terraform IaC, multi-provider LLM fallback with circuit breakers, SSE streaming, semantic caching, and async ingestion.
 
-**This is the final branch. `main` branch contains all of this merged together.**
+**To explore how each feature was built, start from `git checkout 00-prototype` and follow the BRANCH_GUIDE.md on each branch.**
