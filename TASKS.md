@@ -1,5 +1,61 @@
 # Branch Tasks
 
+## `05-makefile`
+
+### What was done and why
+
+| Change | What | Why it matters |
+|--------|------|----------------|
+| **`make help`** | Lists all available targets with descriptions | New developers run `make help` to see everything they can do. No reading docs, no asking teammates. Self-documenting project. |
+| **`make dev`** | Installs all dependencies + sets up pre-commit hooks | One command from zero to productive. Clone, `make dev`, start coding. Removes "works on my machine" because everyone uses the same setup command. |
+| **`make ci`** | Runs format → lint → typecheck → security → tests (the full pipeline) | Before pushing, run `make ci` to catch everything CI would catch. Saves the 5-minute wait for GitHub Actions feedback. Exact same checks in the same order. |
+| **`make test` / `make test-unit` / etc** | Granular test targets: unit (fast), integration, e2e, evals, coverage | Developers pick the right speed/coverage tradeoff. `make test-unit` during development (0.1s). `make test` before committing (12s). `make test-evals` when tuning RAG quality (2min). |
+| **`make format`** | Auto-formats with black + ruff fix | One command instead of remembering two tools. Formats code AND fixes lint issues. Run before every commit, or let pre-commit do it automatically. |
+| **`make lint` / `make typecheck` / `make security`** | Individual quality checks | Run just the check you care about. Debugging a type error? `make typecheck`. Reviewing security? `make security`. Don't wait for the full pipeline. |
+| **`make run` / `make run-frontend`** | Start backend (port 8000) and frontend (dev server) | Standard targets everyone knows how to find. No remembering `uvicorn` flags or which directory has the frontend. |
+| **`make clean`** | Removes all build artifacts, caches, __pycache__ dirs | Clean slate when things get weird. Caches can cause stale behavior — `make clean` eliminates that. |
+
+### Available targets
+
+```
+make help              Show this help
+make install           Install production dependencies
+make dev               Install all dependencies (including dev tools)
+make hooks             Install pre-commit hooks
+make lint              Run ruff linter
+make format            Auto-format code (black + ruff fix)
+make typecheck         Run mypy type checker
+make security          Run bandit security scanner
+make test-unit         Run unit tests only (fast, no API keys needed)
+make test-integration  Run integration tests (needs API keys)
+make test-e2e          Run end-to-end tests (needs API keys + Milvus)
+make test-evals        Run RAG evaluation metrics (expensive, LLM judge)
+make test              Run unit + integration tests
+make test-all          Run all tests including e2e (excludes evals)
+make test-coverage     Run tests with coverage report
+make ci                Simulate full CI pipeline locally
+make run               Start the API server (port 8000)
+make run-frontend      Start the frontend dev server
+make clean             Remove build artifacts, caches, and temp files
+```
+
+### CI simulation (`make ci`) runs these steps in order:
+
+1. `make format` — black + ruff fix
+2. `make lint` — ruff check
+3. `make typecheck` — mypy
+4. `make security` — bandit
+5. `make test` — unit + integration tests
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `Makefile` | **NEW** — 18 targets covering setup, quality, testing, CI, and cleanup |
+| `TASKS.md` | Updated with Branch 5 documentation |
+
+---
+
 ## `04-pre-commit-hooks`
 
 ### What was done and why
