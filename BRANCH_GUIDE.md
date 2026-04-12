@@ -29,6 +29,10 @@
 ## Commands to Run
 
 ```bash
+# Kill any existing processes on the ports
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
+
 # 1. Switch to this branch
 git checkout 15-llm-fallback-and-retry
 uv sync
@@ -62,7 +66,7 @@ Request
     → Success? Return response (logged as fallback)
     → Circuit open? Skip this provider entirely
   → Try LocalFallback (last resort)
-    → Returns: "I'm currently unable to process complex queries. Please try again."
+    → Returns: "Currently unable to process complex queries. Please try again."
     → Never fails, no external calls
 ```
 
@@ -85,7 +89,7 @@ cat src/rag_pipeline/llm/circuit_breaker.py
 # recovery_timeout = 60   (try again after 60 seconds)
 ```
 
-> "Without a circuit breaker, if OpenAI is down, every request waits for a timeout. With it, after 5 failures we skip OpenAI entirely and go straight to Anthropic. Fast fail."
+> "Without a circuit breaker, if OpenAI is down, every request waits for a timeout. With it, after 5 failures the system skips OpenAI entirely and goes straight to Anthropic. Fast fail."
 
 ### Demonstrate retry with backoff
 
@@ -102,7 +106,17 @@ cat src/rag_pipeline/llm/retry.py
 # Give up → let fallback chain try next provider
 ```
 
-> "Exponential backoff with jitter. The jitter prevents thundering herd — if 1000 clients all retry at the same time, they'd make things worse."
+> "Exponential backoff with jitter. The jitter prevents thundering herd — if 1000 clients all retry at the same time, the retries themselves would make things worse."
+
+### Start the Frontend
+
+```bash
+# Start the frontend (separate terminal)
+cd frontend
+npm install
+npm run dev
+# Open http://localhost:5173
+```
 
 ### Run the tests (48 new tests!)
 
@@ -110,6 +124,14 @@ cat src/rag_pipeline/llm/retry.py
 uv run pytest tests/unit/test_provider.py tests/unit/test_retry.py \
   tests/unit/test_circuit_breaker.py tests/unit/test_fallback.py \
   tests/unit/test_generator.py -v
+```
+
+### Cleanup
+
+```bash
+# Cleanup (before switching branches)
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
 ```
 
 ---
@@ -127,6 +149,6 @@ uv run pytest tests/unit/test_provider.py tests/unit/test_retry.py \
 
 ## Teaching Summary
 
-> "LLMs go down. OpenAI has outages, rate limits, and timeouts. Your app shouldn't crash when that happens. Retry handles transient errors. Circuit breaker handles outages. Fallback chain gives you a Plan B (Anthropic) and Plan C (graceful degradation). The user gets a slightly worse experience instead of an error page."
+> "LLMs go down. OpenAI has outages, rate limits, and timeouts. An app should not crash when that happens. Retry handles transient errors. Circuit breaker handles outages. Fallback chain provides a Plan B (Anthropic) and Plan C (graceful degradation). The user gets a slightly worse experience instead of an error page."
 
 **Next:** `git checkout 16-production-hardening` — SSE streaming, semantic cache, async queue, prod deploy.
