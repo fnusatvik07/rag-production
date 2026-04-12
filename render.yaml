@@ -1,0 +1,36 @@
+# Render.com deployment configuration
+# https://render.com/docs/blueprint-spec
+#
+# Deploy with: render blueprint apply
+# Or connect this repo to Render dashboard for auto-deploy
+
+services:
+  - type: web
+    name: documind-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter
+    region: oregon
+    branch: main
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: staging
+      - key: AUTH_ENABLED
+        value: "true"
+      - key: OPENAI_API_KEY
+        sync: false  # Set manually in Render dashboard
+      - key: MILVUS_URI
+        sync: false
+      - key: MILVUS_TOKEN
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true  # Render auto-generates a secure random value
+      - key: LANGSMITH_TRACING
+        value: "true"
+      - key: LANGSMITH_API_KEY
+        sync: false
+      - key: LANGSMITH_PROJECT
+        value: documind-staging
+    autoDeploy: true

@@ -1,5 +1,76 @@
 # Branch Tasks
 
+## `14-cloud-deployment`
+
+### What was done and why
+
+| Change | What | Why it matters |
+|--------|------|----------------|
+| **Terraform IaC (AWS ECS Fargate)** | Complete infra-as-code: VPC, subnets, ALB, ECS cluster, task definition, ECR, Secrets Manager, CloudWatch, IAM roles | Infrastructure is version-controlled, reviewable, and reproducible. `terraform apply` creates the entire stack. No clicking through consoles. Destroy and recreate in minutes. |
+| **Environment-specific tfvars** | `staging.tfvars` (512 CPU, 1GB, 1 task) and `prod.tfvars` (1024 CPU, 2GB, 2 tasks) | Same Terraform code, different resource sizes. Staging is cheap (0.25 vCPU). Prod is beefier with 2 replicas for availability. |
+| **AWS Secrets Manager** | ECS task pulls `OPENAI_API_KEY`, `MILVUS_TOKEN`, `JWT_SECRET` from Secrets Manager at runtime | Secrets never in code, never in Docker images, never in env files. AWS encrypts at rest, rotates automatically, and audits access. ECS injects them as env vars at container start. |
+| **Render.yaml** | Blueprint spec for one-click deploy on Render.com | Render is the simplest cloud option — push to main, auto-deploys. `JWT_SECRET` auto-generated. Other secrets set in dashboard. Good for demos and small teams. |
+| **Trivy container scan** | Scans Docker image for CRITICAL/HIGH vulnerabilities in CI | Catches vulnerable base images, outdated packages, and known CVEs before deployment. Fails the CI pipeline if critical issues found. Free, open-source, and fast. |
+| **Staging deploy workflow** | GitHub Actions workflow: build → push to ECR → deploy to ECS → wait for stable | Automated CD pipeline. Push to main → staging auto-deploys. Uses OIDC for AWS auth (no long-lived keys). Waits for ECS to confirm healthy deployment. |
+
+### Infrastructure diagram
+
+```
+                          ┌─────────────────┐
+                          │   CloudWatch     │
+                          │   Logs           │
+                          └────────▲─────────┘
+                                   │
+Internet ──▶ ALB ──▶ ECS Fargate ──┤
+              │       (Docker)     │
+              │                    ▼
+              │      ┌─────────────────────┐
+              │      │  Secrets Manager     │
+              │      │  - OPENAI_API_KEY    │
+              │      │  - MILVUS_TOKEN      │
+              │      │  - JWT_SECRET        │
+              │      └─────────────────────┘
+              │
+              └──▶ Health Check: /api/health
+```
+
+### How to deploy
+
+```bash
+# === AWS (Terraform) ===
+cd infra/terraform
+terraform init
+terraform plan -var-file=env/staging.tfvars
+terraform apply -var-file=env/staging.tfvars
+
+# Store secrets
+aws secretsmanager put-secret-value \
+  --secret-id documind-staging/app-secrets \
+  --secret-string '{"OPENAI_API_KEY":"sk-...","MILVUS_URI":"...","MILVUS_TOKEN":"...","JWT_SECRET":"..."}'  # pragma: allowlist secret
+
+# Push Docker image
+aws ecr get-login-password | docker login --username AWS --password-stdin <account>.dkr.ecr.us-east-1.amazonaws.com
+docker build -t documind-staging .
+docker tag documind-staging:latest <account>.dkr.ecr.us-east-1.amazonaws.com/documind-staging:latest
+docker push <account>.dkr.ecr.us-east-1.amazonaws.com/documind-staging:latest
+
+# === Render ===
+# Connect repo in Render dashboard — auto-deploys from render.yaml
+```
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `infra/terraform/main.tf` | **NEW** — Full AWS ECS Fargate stack (VPC, ALB, ECS, ECR, Secrets, IAM) |
+| `infra/terraform/env/staging.tfvars` | **NEW** — Staging environment variables |
+| `infra/terraform/env/prod.tfvars` | **NEW** — Production environment variables |
+| `render.yaml` | **NEW** — Render.com blueprint for one-click deploy |
+| `.github/workflows/ci.yml` | Added Trivy vulnerability scan after Docker build |
+| `.github/workflows/deploy-staging.yml` | **NEW** — Staging CD pipeline (build → ECR → ECS) |
+
+---
+
 ## `13-secrets-management`
 
 ### What was done and why
