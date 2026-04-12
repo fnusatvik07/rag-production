@@ -16,4 +16,5 @@ class OpenAIEmbedder:
 
     def embed_query(self, text: str) -> list[float]:
         response = self.client.embeddings.create(model=self.model, input=[text])
-        return response.data[0].embedding
+        result: list[float] = response.data[0].embedding
+        return result

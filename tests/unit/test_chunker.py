@@ -5,7 +5,9 @@ from rag_pipeline.ingestion.chunker import TokenChunker
 
 class TestTokenChunker:
     def setup_method(self):
-        self.chunker = TokenChunker(model="text-embedding-ada-002", chunk_size_tokens=50, chunk_overlap_tokens=10)
+        self.chunker = TokenChunker(
+            model="text-embedding-ada-002", chunk_size_tokens=50, chunk_overlap_tokens=10
+        )
 
     def test_single_short_doc(self):
         """A doc shorter than chunk_size should produce exactly 1 chunk."""
@@ -32,7 +34,14 @@ class TestTokenChunker:
 
     def test_chunk_ids_are_deterministic(self):
         """Same input should produce the same chunk IDs."""
-        docs = [{"doc_id": "d4", "source": "test.txt", "page": 1, "text": "Deterministic test content here"}]
+        docs = [
+            {
+                "doc_id": "d4",
+                "source": "test.txt",
+                "page": 1,
+                "text": "Deterministic test content here",
+            }
+        ]
         chunks_a = self.chunker.split(docs)
         chunks_b = self.chunker.split(docs)
         assert [c.chunk_id for c in chunks_a] == [c.chunk_id for c in chunks_b]

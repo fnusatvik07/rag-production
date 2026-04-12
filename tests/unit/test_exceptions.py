@@ -14,12 +14,22 @@ class TestExceptionHierarchy:
         assert issubclass(RAGPipelineError, Exception)
 
     def test_all_inherit_from_base(self):
-        for exc_cls in [ConfigurationError, DocumentNotFoundError, IngestionError, VectorStoreError]:
+        for exc_cls in [
+            ConfigurationError,
+            DocumentNotFoundError,
+            IngestionError,
+            VectorStoreError,
+        ]:
             assert issubclass(exc_cls, RAGPipelineError)
 
     def test_can_catch_with_base(self):
         """All custom exceptions should be catchable via RAGPipelineError."""
-        for exc_cls in [ConfigurationError, DocumentNotFoundError, IngestionError, VectorStoreError]:
+        for exc_cls in [
+            ConfigurationError,
+            DocumentNotFoundError,
+            IngestionError,
+            VectorStoreError,
+        ]:
             try:
                 raise exc_cls("test error")
             except RAGPipelineError as e:

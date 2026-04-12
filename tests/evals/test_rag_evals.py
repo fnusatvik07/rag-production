@@ -102,9 +102,9 @@ def test_cases(rag_results):
 EVAL_MODEL = "gpt-4o-mini"
 # Thresholds — start low as baselines, raise as pipeline improves.
 # Retrieval metrics depend heavily on what docs are in Milvus.
-GEN_THRESHOLD = 0.5       # Faithfulness, answer relevancy
-CTX_THRESHOLD = 0.3       # Contextual metrics (sensitive to doc coverage)
-GEVAL_THRESHOLD = 0.2     # Custom GEval (correctness) — low baseline, expected answers are generic
+GEN_THRESHOLD = 0.5  # Faithfulness, answer relevancy
+CTX_THRESHOLD = 0.3  # Contextual metrics (sensitive to doc coverage)
+GEVAL_THRESHOLD = 0.2  # Custom GEval (correctness) — low baseline, expected answers are generic
 
 
 @pytest.fixture(scope="module")
@@ -154,7 +154,9 @@ class TestFaithfulness:
     def test_faithfulness(self, test_cases, faithfulness_metric):
         for case in test_cases:
             faithfulness_metric.measure(case)
-            print(f"\n[Faithfulness] Q: {case.input[:50]}... Score: {faithfulness_metric.score:.2f}")
+            print(
+                f"\n[Faithfulness] Q: {case.input[:50]}... Score: {faithfulness_metric.score:.2f}"
+            )
             if faithfulness_metric.reason:
                 print(f"  Reason: {faithfulness_metric.reason[:200]}")
             assert faithfulness_metric.score >= GEN_THRESHOLD, (
@@ -169,7 +171,9 @@ class TestAnswerRelevancy:
     def test_answer_relevancy(self, test_cases, answer_relevancy_metric):
         for case in test_cases:
             answer_relevancy_metric.measure(case)
-            print(f"\n[Answer Relevancy] Q: {case.input[:50]}... Score: {answer_relevancy_metric.score:.2f}")
+            print(
+                f"\n[Answer Relevancy] Q: {case.input[:50]}... Score: {answer_relevancy_metric.score:.2f}"
+            )
             assert answer_relevancy_metric.score >= GEN_THRESHOLD
 
 
@@ -183,7 +187,9 @@ class TestContextualRelevancy:
                 continue
             contextual_relevancy_metric.measure(case)
             scores.append(contextual_relevancy_metric.score)
-            print(f"\n[Contextual Relevancy] Q: {case.input[:50]}... Score: {contextual_relevancy_metric.score:.2f}")
+            print(
+                f"\n[Contextual Relevancy] Q: {case.input[:50]}... Score: {contextual_relevancy_metric.score:.2f}"
+            )
         avg = sum(scores) / len(scores) if scores else 0
         print(f"\n[Contextual Relevancy] Average: {avg:.2f}")
         assert avg >= CTX_THRESHOLD, f"Average contextual relevancy {avg:.2f} < {CTX_THRESHOLD}"
@@ -199,7 +205,9 @@ class TestContextualPrecision:
                 continue
             contextual_precision_metric.measure(case)
             scores.append(contextual_precision_metric.score)
-            print(f"\n[Contextual Precision] Q: {case.input[:50]}... Score: {contextual_precision_metric.score:.2f}")
+            print(
+                f"\n[Contextual Precision] Q: {case.input[:50]}... Score: {contextual_precision_metric.score:.2f}"
+            )
         avg = sum(scores) / len(scores) if scores else 0
         print(f"\n[Contextual Precision] Average: {avg:.2f}")
         assert avg >= CTX_THRESHOLD, f"Average contextual precision {avg:.2f} < {CTX_THRESHOLD}"
@@ -215,7 +223,9 @@ class TestContextualRecall:
                 continue
             contextual_recall_metric.measure(case)
             scores.append(contextual_recall_metric.score)
-            print(f"\n[Contextual Recall] Q: {case.input[:50]}... Score: {contextual_recall_metric.score:.2f}")
+            print(
+                f"\n[Contextual Recall] Q: {case.input[:50]}... Score: {contextual_recall_metric.score:.2f}"
+            )
         avg = sum(scores) / len(scores) if scores else 0
         print(f"\n[Contextual Recall] Average: {avg:.2f}")
         assert avg >= CTX_THRESHOLD, f"Average contextual recall {avg:.2f} < {CTX_THRESHOLD}"
@@ -229,7 +239,9 @@ class TestGEvalCorrectness:
         for case in test_cases:
             correctness_metric.measure(case)
             scores.append(correctness_metric.score)
-            print(f"\n[GEval Correctness] Q: {case.input[:50]}... Score: {correctness_metric.score:.2f}")
+            print(
+                f"\n[GEval Correctness] Q: {case.input[:50]}... Score: {correctness_metric.score:.2f}"
+            )
         avg = sum(scores) / len(scores) if scores else 0
         print(f"\n[GEval Correctness] Average: {avg:.2f}")
         assert avg >= GEVAL_THRESHOLD, f"Average GEval correctness {avg:.2f} < {GEVAL_THRESHOLD}"

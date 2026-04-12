@@ -1,5 +1,77 @@
 # Branch Tasks
 
+## `04-pre-commit-hooks`
+
+### What was done and why
+
+| Change | What | Why it matters |
+|--------|------|----------------|
+| **black formatter** | Auto-formats all Python code to a consistent style (100 char line length) | Eliminates all style debates in code review. Every developer's code looks identical. `black` is opinionated by design — zero config, zero arguments. Runs as a pre-commit hook so unformatted code never reaches the repo. |
+| **ruff linter** | Fast linter that catches bugs, unused imports, and style violations. Runs with `--fix` to auto-correct what it can. | Catches real bugs: unused variables, unreachable code, shadowed builtins, import issues. 10-100x faster than flake8. The `--fix` flag auto-corrects simple issues so developers don't waste time on lint fixes. |
+| **mypy type checker** | Static type analysis on `src/rag_pipeline/` with `--ignore-missing-imports` | Catches type errors before runtime: wrong argument types, missing return values, None-safety issues. Found 6 real issues in our code (untyped returns, union-attr access). `--ignore-missing-imports` avoids false positives from third-party libs without type stubs. |
+| **bandit security scanner** | Scans for common security vulnerabilities (hardcoded passwords, weak hashes, binding to 0.0.0.0) | Catches security issues before deployment. Found: sha1 used without `usedforsecurity=False`, bare `except: pass` blocks, binding to all interfaces. Each was either fixed (sha1) or annotated with `# nosec` explaining why it's safe. |
+| **detect-secrets** | Scans every commit for accidentally committed API keys, tokens, passwords | The #1 cause of production security incidents is leaked secrets in git. detect-secrets catches them before they enter the repo. Runs on every commit, scans for patterns matching AWS keys, OpenAI tokens, JWT tokens, etc. |
+| **File hygiene hooks** | trailing-whitespace, end-of-file-fixer, check-yaml, check-added-large-files (500KB max) | Prevents noise in git diffs (trailing spaces), ensures valid YAML configs, and blocks accidental commits of large binaries (model files, datasets). |
+| **Dev dependencies** | Added `ruff`, `black`, `mypy`, `bandit`, `pre-commit`, `detect-secrets` as dev deps via `uv add --dev` | Dev tools are declared in `pyproject.toml` so every developer gets the same versions. `uv add --dev` keeps them out of production installs. |
+
+### Pre-commit hooks installed
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - black          # Code formatting (src/ + tests/)
+  - ruff           # Linting + import sorting (src/ + tests/)
+  - mypy           # Type checking (src/ only)
+  - bandit         # Security scanning (src/ only)
+  - detect-secrets # Secret detection (all files, excludes docs/)
+  - trailing-whitespace, end-of-file-fixer, check-yaml, check-added-large-files
+```
+
+### Issues found and fixed
+
+| Tool | Issue | Fix |
+|------|-------|-----|
+| black | 10 files had inconsistent formatting | Auto-reformatted |
+| ruff | `pipeline.py` had imports after `logger = ...` assignment (E402) | Moved logger after imports |
+| mypy | `logging_config.py` renderer variable had type mismatch | Added explicit `Processor` type annotation |
+| mypy | `api.py` returning `Any` from typed functions | Added explicit result variables with type annotations |
+| mypy | `milvus_store.py` accessing `.has_collection` on `Optional` client | Added `# type: ignore[union-attr]` (already guarded by None check) |
+| bandit | `chunker.py` using SHA1 without `usedforsecurity` flag | Added `usedforsecurity=False` |
+| bandit | `api.py` bare `except: pass` in suggestions/insights | Added `# nosec B110` with explanation |
+| bandit | `api.py` binding to `0.0.0.0` | Added `# nosec B104` (dev server only) |
+
+### How to use
+
+```bash
+# Install hooks (one-time)
+uv run pre-commit install
+
+# Run all hooks manually
+uv run pre-commit run --all-files
+
+# Run individual tools
+uv run black src/ tests/
+uv run ruff check src/ tests/ --fix
+uv run mypy src/rag_pipeline/ --ignore-missing-imports
+uv run bandit -r src/rag_pipeline/ -c pyproject.toml
+```
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `.pre-commit-config.yaml` | **NEW** — 8 hooks configured |
+| `.secrets.baseline` | **NEW** — detect-secrets baseline |
+| `pyproject.toml` | Added dev deps (ruff, black, mypy, bandit, pre-commit, detect-secrets) + tool configs |
+| `src/rag_pipeline/pipeline.py` | Moved logger after imports (ruff E402 fix) |
+| `src/rag_pipeline/api.py` | Type annotation fixes (mypy), nosec comments (bandit) |
+| `src/rag_pipeline/logging_config.py` | Explicit `Processor` type for renderer (mypy fix) |
+| `src/rag_pipeline/vectorstore/milvus_store.py` | Type ignore for guarded optional access (mypy fix) |
+| `src/rag_pipeline/ingestion/chunker.py` | `usedforsecurity=False` on SHA1 (bandit fix) |
+| `src/rag_pipeline/embedding/openai_embedder.py` | Explicit return type annotation (mypy fix) |
+
+---
+
 ## `03-testing`
 
 ### What was done and why

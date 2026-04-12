@@ -5,7 +5,9 @@ from rag_pipeline.models import Answer, Chunk, HealthStatus, RetrievedChunk
 
 class TestChunk:
     def test_creation(self):
-        c = Chunk(chunk_id="id1", doc_id="doc1", source="file.pdf", page=1, chunk_index=0, text="hello")
+        c = Chunk(
+            chunk_id="id1", doc_id="doc1", source="file.pdf", page=1, chunk_index=0, text="hello"
+        )
         assert c.chunk_id == "id1"
         assert c.text == "hello"
         assert c.page == 1

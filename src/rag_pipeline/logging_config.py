@@ -29,6 +29,7 @@ def setup_logging(env: Environment = Environment.dev) -> None:
         structlog.processors.UnicodeDecoder(),
     ]
 
+    renderer: structlog.types.Processor
     if env == Environment.dev:
         # Pretty colored output for local development
         renderer = structlog.dev.ConsoleRenderer()

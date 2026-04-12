@@ -30,7 +30,9 @@ def main() -> None:
 
     if args.command == "ingest":
         upserted = pipeline.ingest(args.path)
-        print(f"Ingestion complete. Upserted {upserted} chunks into '{settings.milvus_collection}'.")
+        print(
+            f"Ingestion complete. Upserted {upserted} chunks into '{settings.milvus_collection}'."
+        )
         return
 
     if args.command == "ask":

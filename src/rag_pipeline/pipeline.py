@@ -5,8 +5,6 @@ from pathlib import Path
 import structlog
 
 from rag_pipeline.config import Settings
-
-logger = structlog.stdlib.get_logger("rag_pipeline.pipeline")
 from rag_pipeline.embedding.openai_embedder import OpenAIEmbedder
 from rag_pipeline.generation.generator import AnswerGenerator
 from rag_pipeline.ingestion.chunker import TokenChunker
@@ -15,11 +13,15 @@ from rag_pipeline.models import Answer, HealthStatus
 from rag_pipeline.retrieval.retriever import Retriever
 from rag_pipeline.vectorstore.milvus_store import MilvusStore
 
+logger = structlog.stdlib.get_logger("rag_pipeline.pipeline")
+
 
 class RagPipeline:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
-        self.embedder = OpenAIEmbedder(api_key=settings.openai_api_key, model=settings.embedding_model)
+        self.embedder = OpenAIEmbedder(
+            api_key=settings.openai_api_key, model=settings.embedding_model
+        )
         self.store = MilvusStore(
             uri=settings.milvus_uri,
             token=settings.milvus_token,

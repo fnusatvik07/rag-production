@@ -4,7 +4,6 @@ from openai import OpenAI
 
 from rag_pipeline.models import Answer, RetrievedChunk
 
-
 SYSTEM_PROMPT = """You are a RAG assistant. Answer only from provided context. If context is insufficient, say so.
 Always include concise source references in your answer body using format [source: <file>, page: <n>]."""
 

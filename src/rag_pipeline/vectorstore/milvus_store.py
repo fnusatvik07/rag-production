@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from pymilvus import MilvusClient, DataType
+from pymilvus import DataType, MilvusClient
 
 from rag_pipeline.models import Chunk, RetrievedChunk
 
@@ -32,7 +32,7 @@ class MilvusStore:
     def ensure_collection(self) -> None:
         if self._client is None:
             raise RuntimeError("Not connected. Call connect() first.")
-        if self._client.has_collection(self.collection_name):
+        if self._client.has_collection(self.collection_name):  # type: ignore[union-attr]
             return
 
         schema = self._client.create_schema()
@@ -46,7 +46,9 @@ class MilvusStore:
 
         index_params = self._client.prepare_index_params()
         index_params.add_index(
-            field_name="embedding", metric_type="COSINE", index_type="AUTOINDEX",
+            field_name="embedding",
+            metric_type="COSINE",
+            index_type="AUTOINDEX",
         )
 
         self._client.create_collection(
@@ -118,7 +120,7 @@ class MilvusStore:
     def health(self) -> dict[str, Any]:
         try:
             self.connect()
-            exists = self._client.has_collection(self.collection_name)
+            exists = self._client.has_collection(self.collection_name)  # type: ignore[union-attr]
             return {
                 "connected": True,
                 "collection": self.collection_name,

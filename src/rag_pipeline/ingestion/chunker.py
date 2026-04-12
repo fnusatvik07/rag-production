@@ -8,7 +8,9 @@ from rag_pipeline.models import Chunk
 
 
 class TokenChunker:
-    def __init__(self, model: str, chunk_size_tokens: int = 500, chunk_overlap_tokens: int = 80) -> None:
+    def __init__(
+        self, model: str, chunk_size_tokens: int = 500, chunk_overlap_tokens: int = 80
+    ) -> None:
         self.chunk_size_tokens = chunk_size_tokens
         self.chunk_overlap_tokens = chunk_overlap_tokens
         try:
@@ -52,5 +54,5 @@ class TokenChunker:
 
     @staticmethod
     def _chunk_id(doc_id: str, page: int, chunk_index: int, text: str) -> str:
-        digest = hashlib.sha1(text.encode("utf-8")).hexdigest()[:10]
+        digest = hashlib.sha1(text.encode("utf-8"), usedforsecurity=False).hexdigest()[:10]
         return f"{doc_id}-p{page}-c{chunk_index}-{digest}"

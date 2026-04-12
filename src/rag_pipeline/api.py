@@ -8,13 +8,12 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+import structlog
 from fastapi import APIRouter, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from pypdf import PdfReader
-
-import structlog
 
 from rag_pipeline.config import Settings
 from rag_pipeline.exceptions import (
@@ -112,7 +111,8 @@ def get_pipeline() -> RagPipeline:
 def _load_metadata() -> dict[str, Any]:
     if not METADATA_FILE.exists():
         return {"documents": []}
-    return json.loads(METADATA_FILE.read_text())
+    result: dict[str, Any] = json.loads(METADATA_FILE.read_text())
+    return result
 
 
 def _save_metadata(data: dict[str, Any]) -> None:
@@ -120,17 +120,17 @@ def _save_metadata(data: dict[str, Any]) -> None:
     METADATA_FILE.write_text(json.dumps(data, indent=2))
 
 
-def _find_doc(doc_id: str) -> dict | None:
+def _find_doc(doc_id: str) -> dict[str, Any] | None:
     for doc in _load_metadata()["documents"]:
         if doc["id"] == doc_id:
-            return doc
+            return doc  # type: ignore[no-any-return]
     return None
 
 
-def _find_doc_by_milvus_doc_id(milvus_doc_id: str) -> dict | None:
+def _find_doc_by_milvus_doc_id(milvus_doc_id: str) -> dict[str, Any] | None:
     for doc in _load_metadata()["documents"]:
         if doc.get("doc_id") == milvus_doc_id:
-            return doc
+            return doc  # type: ignore[no-any-return]
     return None
 
 
@@ -337,7 +337,7 @@ def suggestions(req: SuggestionsRequest):
     prompt = (
         f"The user has these documents: {', '.join(doc_names)}.\n"
         "Suggest exactly 4 specific, interesting questions they might ask about these documents.\n"
-        "Return ONLY a JSON object like: {\"suggestions\": [\"q1\", \"q2\", \"q3\", \"q4\"]}"
+        'Return ONLY a JSON object like: {"suggestions": ["q1", "q2", "q3", "q4"]}'
     )
 
     try:
@@ -355,9 +355,11 @@ def suggestions(req: SuggestionsRequest):
             data = json.loads(text[start:end])
             return {"suggestions": data.get("suggestions", [])[:4]}
     except Exception:
-        pass
+        pass  # nosec B110 — graceful fallback to default suggestions
 
-    return {"suggestions": ["What are the key financial highlights?", "Summarize the main findings"]}
+    return {
+        "suggestions": ["What are the key financial highlights?", "Summarize the main findings"]
+    }
 
 
 @v1.post("/documents/{doc_id}/insights")
@@ -369,7 +371,7 @@ def document_insights(doc_id: str):
     try:
         pipeline = _require_pipeline()
         milvus_doc_id = doc["doc_id"]
-        results = pipeline.store._client.query(
+        results = pipeline.store._client.query(  # type: ignore[union-attr]
             collection_name=pipeline.settings.milvus_collection,
             filter=f'doc_id == "{milvus_doc_id}"',
             output_fields=["text", "page"],
@@ -408,7 +410,7 @@ def document_insights(doc_id: str):
                 "stats": {"pages": doc["page_count"], "chunks": doc["chunk_count"]},
             }
     except Exception:
-        pass
+        pass  # nosec B110 — graceful fallback to default insights
 
     return {
         "summary": "Unable to generate summary.",
@@ -429,7 +431,7 @@ app.include_router(v1)
 def run():
     import uvicorn
 
-    uvicorn.run("rag_pipeline.api:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("rag_pipeline.api:app", host="0.0.0.0", port=8000, reload=True)  # nosec B104
 
 
 if __name__ == "__main__":
