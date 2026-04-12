@@ -78,8 +78,9 @@ services:
 #!/usr/bin/env bash
 set -o errexit                        # Stop on any error
 
-pip install uv                        # Install uv (fast package manager)
-uv pip install -e . --system          # Install Python deps from pyproject.toml
+curl -LsSf https://astral.sh/uv/install.sh | sh   # Install uv directly (no pip)
+export PATH="$HOME/.local/bin:$PATH"               # Make uv available
+uv pip install -e . --system                       # Install Python deps from pyproject.toml
 
 cd frontend
 npm install                           # Install React/TypeScript deps
@@ -89,7 +90,8 @@ cd ..
 
 | Step | What happens | Why |
 |------|-------------|-----|
-| `pip install uv` | Gets uv onto Render's Python runtime | Render only has pip by default. uv is 10-100x faster for dep resolution. |
+| `curl ... install.sh` | Downloads and installs uv directly | No pip dependency. uv is 10-100x faster for dep resolution. |
+| `export PATH=...` | Adds uv to the shell path | The curl installer puts uv in `~/.local/bin`, need to make it available for the next command. |
 | `uv pip install -e . --system` | Installs all Python packages from `pyproject.toml` | `--system` because Render doesn't use a venv. `-e .` installs our package in editable mode. |
 | `npm install` | Installs React/TS dependencies | Needed to build the frontend |
 | `npm run build` | Compiles React app → `frontend/dist/` | Produces static HTML/JS/CSS files |
