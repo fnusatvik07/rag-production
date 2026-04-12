@@ -20,6 +20,14 @@
 
 ## Commands to Run
 
+### Setup
+
+```bash
+# Kill any existing processes on the ports
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Port 8000 cleared"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Port 5173 cleared"
+```
+
 ```bash
 # 1. Switch to this branch
 git checkout 02-logging-and-error-handling
@@ -30,6 +38,15 @@ git diff 01-config-and-structure..02-logging-and-error-handling --stat
 
 # 3. Look at the logging config
 cat src/rag_pipeline/logging_config.py
+```
+
+### Start the frontend (separate terminal)
+
+```bash
+cd frontend
+npm install
+npm run dev
+# Open http://localhost:5173
 ```
 
 ### Show the environment-aware logging
@@ -90,7 +107,7 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
 curl -v http://localhost:8000/api/health 2>&1 | grep -i x-request-id
 # < X-Request-ID: a3f2b1c9d4e5
 
-# Send your OWN request ID (like a load balancer would)
+# Send a custom request ID (like a load balancer would)
 curl -H "X-Request-ID: my-trace-123" http://localhost:8000/api/health
 # Logs will show request_id=my-trace-123
 ```
@@ -101,7 +118,14 @@ curl -H "X-Request-ID: my-trace-123" http://localhost:8000/api/health
 grep -n "logger" src/rag_pipeline/pipeline.py
 ```
 
-> "Now every ingest and query is logged with timing, chunk counts, and the request_id. When a user says 'my query was slow', you grep for their request_id and see the full story."
+> "Now every ingest and query is logged with timing, chunk counts, and the request_id. When a user reports a slow query, grep for the request_id to see the full story."
+
+### Cleanup (before switching branches)
+
+```bash
+lsof -ti:8000 | xargs kill -9 2>/dev/null; echo "Backend stopped"
+lsof -ti:5173 | xargs kill -9 2>/dev/null; echo "Frontend stopped"
+```
 
 ---
 
@@ -111,14 +135,14 @@ grep -n "logger" src/rag_pipeline/pipeline.py
 
 ```bash
 # User: "The app is slow"
-# You: "...I have no idea what's happening"
+# Team: "...no way to know what's happening"
 ```
 
 ### After (Branch 02): Full request tracing
 
 ```bash
-# User: "The app is slow, my request ID is a3f2b1c9d4e5"
-# You: grep the logs for that ID, see every step with timing
+# User: "The app is slow, the request ID is a3f2b1c9d4e5"
+# Team: grep the logs for that ID, see every step with timing
 grep "a3f2b1c9d4e5" /var/log/app.log
 # request_started  path=/api/v1/chat  request_id=a3f2b1c9d4e5
 # chunks_retrieved count=5 duration_ms=45 request_id=a3f2b1c9d4e5
@@ -139,14 +163,14 @@ grep "a3f2b1c9d4e5" /var/log/app.log
 
 ## What's Still Missing
 
-- No tests yet (Branch 03) — "How do we know logging doesn't break the API?"
-- No pre-commit hooks (Branch 04) — "Who ensures code quality?"
-- No Docker (Branch 06) — "Logs go where in production?"
+- No tests yet (Branch 03) — "How to verify logging doesn't break the API?"
+- No pre-commit hooks (Branch 04) — "What ensures code quality?"
+- No Docker (Branch 06) — "Where do logs go in production?"
 
 ---
 
 ## Teaching Summary
 
-> "If it's not logged, it didn't happen. Structured logging with request IDs lets you trace any user's request through every layer of the system. JSON output in prod means your log aggregator can search, filter, and alert on specific fields."
+> "If it's not logged, it didn't happen. Structured logging with request IDs enables tracing any request through every layer of the system. JSON output in prod means the log aggregator can search, filter, and alert on specific fields."
 
-**Next:** `git checkout 03-testing` — We add unit tests, integration tests, and RAG-specific evaluations.
+**Next:** `git checkout 03-testing` — Adds unit tests, integration tests, and RAG-specific evaluations.
