@@ -1,0 +1,370 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import uuid
+from datetime import datetime, timezone
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+from pypdf import PdfReader
+
+from rag_pipeline.config import Settings
+from rag_pipeline.pipeline import RagPipeline
+
+# ---------------------------------------------------------------------------
+# App
+# ---------------------------------------------------------------------------
+
+app = FastAPI(title="DocuMind API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "https://mozilla.github.io"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# ---------------------------------------------------------------------------
+# Paths
+# ---------------------------------------------------------------------------
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+UPLOADS_DIR = PROJECT_ROOT / "uploads"
+METADATA_FILE = UPLOADS_DIR / "metadata.json"
+
+ALLOWED_EXTENSIONS = {".pdf", ".txt", ".md"}
+
+# ---------------------------------------------------------------------------
+# Pipeline singleton
+# ---------------------------------------------------------------------------
+
+
+@lru_cache(maxsize=1)
+def get_pipeline() -> RagPipeline:
+    settings = Settings.from_env()
+    pipeline = RagPipeline(settings)
+    pipeline.store.connect()
+    pipeline.store.ensure_collection()
+    return pipeline
+
+
+# ---------------------------------------------------------------------------
+# Metadata helpers
+# ---------------------------------------------------------------------------
+
+
+def _load_metadata() -> dict[str, Any]:
+    if not METADATA_FILE.exists():
+        return {"documents": []}
+    return json.loads(METADATA_FILE.read_text())
+
+
+def _save_metadata(data: dict[str, Any]) -> None:
+    UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+    METADATA_FILE.write_text(json.dumps(data, indent=2))
+
+
+def _find_doc(doc_id: str) -> dict | None:
+    for doc in _load_metadata()["documents"]:
+        if doc["id"] == doc_id:
+            return doc
+    return None
+
+
+def _find_doc_by_milvus_doc_id(milvus_doc_id: str) -> dict | None:
+    for doc in _load_metadata()["documents"]:
+        if doc.get("doc_id") == milvus_doc_id:
+            return doc
+    return None
+
+
+def _require_pipeline() -> RagPipeline:
+    try:
+        return get_pipeline()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"RAG backend unavailable: {exc}")
+
+
+# ---------------------------------------------------------------------------
+# Request / response models
+# ---------------------------------------------------------------------------
+
+
+class ChatRequest(BaseModel):
+    question: str
+    doc_ids: list[str] | None = None
+
+
+class SuggestionsRequest(BaseModel):
+    doc_ids: list[str] | None = None
+
+
+# ---------------------------------------------------------------------------
+# Endpoints
+# ---------------------------------------------------------------------------
+
+
+@app.get("/api/health")
+def health():
+    try:
+        pipeline = get_pipeline()
+        status = pipeline.health()
+        return {"ok": status.ok, "details": status.details}
+    except Exception as exc:
+        return {"ok": False, "details": {"error": str(exc)}}
+
+
+@app.get("/api/documents")
+def list_documents():
+    return _load_metadata()
+
+
+@app.post("/api/documents/upload")
+async def upload_document(file: UploadFile = File(...)):
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(400, f"Unsupported file type: {ext}")
+
+    UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+    file_id = uuid.uuid4().hex[:8]
+    saved_name = f"{file_id}_{file.filename}"
+    saved_path = UPLOADS_DIR / saved_name
+
+    content = await file.read()
+    saved_path.write_bytes(content)
+
+    # Count pages
+    page_count = 1
+    if ext == ".pdf":
+        try:
+            page_count = len(PdfReader(str(saved_path)).pages)
+        except Exception:
+            page_count = 0
+
+    # Build doc_id same way as document_loader
+    doc_id = hashlib.sha256(str(saved_path.resolve()).encode("utf-8")).hexdigest()[:16]
+
+    doc_meta: dict[str, Any] = {
+        "id": file_id,
+        "filename": saved_name,
+        "original_name": file.filename,
+        "upload_time": datetime.now(timezone.utc).isoformat(),
+        "file_size": len(content),
+        "page_count": page_count,
+        "chunk_count": 0,
+        "status": "ingesting",
+        "doc_id": doc_id,
+    }
+
+    meta = _load_metadata()
+    meta["documents"].append(doc_meta)
+    _save_metadata(meta)
+
+    # Ingest
+    try:
+        pipeline = get_pipeline()
+        chunk_count = pipeline.ingest(saved_path)
+        doc_meta["chunk_count"] = chunk_count
+        doc_meta["status"] = "ready"
+    except Exception as exc:
+        doc_meta["status"] = "error"
+        doc_meta["error"] = str(exc)
+
+    # Update metadata
+    meta = _load_metadata()
+    for i, d in enumerate(meta["documents"]):
+        if d["id"] == file_id:
+            meta["documents"][i] = doc_meta
+            break
+    _save_metadata(meta)
+
+    return doc_meta
+
+
+@app.delete("/api/documents/{doc_id}")
+def delete_document(doc_id: str):
+    meta = _load_metadata()
+    meta["documents"] = [d for d in meta["documents"] if d["id"] != doc_id]
+    _save_metadata(meta)
+    return {"ok": True}
+
+
+@app.get("/api/documents/{doc_id}/file")
+def get_document_file(doc_id: str):
+    doc = _find_doc(doc_id)
+    if not doc:
+        raise HTTPException(404, "Document not found")
+
+    file_path = UPLOADS_DIR / doc["filename"]
+    if not file_path.exists():
+        raise HTTPException(404, "Document file is missing")
+
+    media_type = "application/pdf" if file_path.suffix.lower() == ".pdf" else "text/plain"
+    return FileResponse(
+        path=file_path,
+        media_type=media_type,
+        filename=doc["original_name"],
+        content_disposition_type="inline",
+    )
+
+
+@app.get("/api/documents/by-doc-id/{milvus_doc_id}/file")
+def get_document_file_by_milvus_doc_id(milvus_doc_id: str):
+    doc = _find_doc_by_milvus_doc_id(milvus_doc_id)
+    if not doc:
+        raise HTTPException(404, "Document not found")
+
+    file_path = UPLOADS_DIR / doc["filename"]
+    if not file_path.exists():
+        raise HTTPException(404, "Document file is missing")
+
+    media_type = "application/pdf" if file_path.suffix.lower() == ".pdf" else "text/plain"
+    return FileResponse(
+        path=file_path,
+        media_type=media_type,
+        filename=doc["original_name"],
+        content_disposition_type="inline",
+    )
+
+
+@app.post("/api/chat")
+def chat(req: ChatRequest):
+    pipeline = _require_pipeline()
+    scoped_doc_ids = req.doc_ids if req.doc_ids else None
+    answer = pipeline.ask(req.question, doc_ids=scoped_doc_ids)
+
+    sources = []
+    for item in answer.sources:
+        c = item.chunk
+        source_entry = {
+            "source": c.source,
+            "page": c.page,
+            "chunk_index": c.chunk_index,
+            "score": round(item.score, 4),
+            "text": c.text,
+            "doc_id": c.doc_id,
+        }
+        sources.append(source_entry)
+
+    return {"answer": answer.answer, "sources": sources}
+
+
+@app.post("/api/suggestions")
+def suggestions(req: SuggestionsRequest):
+    meta = _load_metadata()
+    doc_names = [d["original_name"] for d in meta["documents"] if d["status"] == "ready"]
+
+    if req.doc_ids:
+        doc_ids_set = set(req.doc_ids)
+        doc_names = [
+            d["original_name"]
+            for d in meta["documents"]
+            if d["doc_id"] in doc_ids_set and d["status"] == "ready"
+        ]
+
+    if not doc_names:
+        return {"suggestions": ["What documents do you have?", "Upload a document to get started"]}
+
+    prompt = (
+        f"The user has these documents: {', '.join(doc_names)}.\n"
+        "Suggest exactly 4 specific, interesting questions they might ask about these documents.\n"
+        "Return ONLY a JSON object like: {\"suggestions\": [\"q1\", \"q2\", \"q3\", \"q4\"]}"
+    )
+
+    try:
+        pipeline = _require_pipeline()
+        response = pipeline.generator.client.chat.completions.create(
+            model=pipeline.settings.chat_model,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.8,
+        )
+        text = response.choices[0].message.content or "{}"
+        # Extract JSON from response
+        start = text.find("{")
+        end = text.rfind("}") + 1
+        if start >= 0 and end > start:
+            data = json.loads(text[start:end])
+            return {"suggestions": data.get("suggestions", [])[:4]}
+    except Exception:
+        pass
+
+    return {"suggestions": ["What are the key financial highlights?", "Summarize the main findings"]}
+
+
+@app.post("/api/documents/{doc_id}/insights")
+def document_insights(doc_id: str):
+    doc = _find_doc(doc_id)
+    if not doc:
+        raise HTTPException(404, "Document not found")
+
+    try:
+        pipeline = _require_pipeline()
+        milvus_doc_id = doc["doc_id"]
+        results = pipeline.store._client.query(
+            collection_name=pipeline.settings.milvus_collection,
+            filter=f'doc_id == "{milvus_doc_id}"',
+            output_fields=["text", "page"],
+            limit=10,
+        )
+    except Exception:
+        raise HTTPException(500, "Failed to query document chunks")
+
+    if not results:
+        raise HTTPException(404, "No chunks found for this document")
+
+    results.sort(key=lambda r: r.get("page", 0))
+    context = "\n\n".join(r["text"][:500] for r in results)
+
+    prompt = (
+        "Analyze these document excerpts and return a JSON object with:\n"
+        '- "summary": a concise 2-3 sentence summary\n'
+        '- "key_topics": array of 3-5 key topics\n\n'
+        f"Document: {doc['original_name']}\n\nExcerpts:\n{context}"
+    )
+
+    try:
+        response = pipeline.generator.client.chat.completions.create(
+            model=pipeline.settings.chat_model,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.3,
+        )
+        text = response.choices[0].message.content or "{}"
+        start = text.find("{")
+        end = text.rfind("}") + 1
+        if start >= 0 and end > start:
+            data = json.loads(text[start:end])
+            return {
+                "summary": data.get("summary", ""),
+                "key_topics": data.get("key_topics", []),
+                "stats": {"pages": doc["page_count"], "chunks": doc["chunk_count"]},
+            }
+    except Exception:
+        pass
+
+    return {
+        "summary": "Unable to generate summary.",
+        "key_topics": [],
+        "stats": {"pages": doc["page_count"], "chunks": doc["chunk_count"]},
+    }
+
+
+# ---------------------------------------------------------------------------
+# Entrypoint
+# ---------------------------------------------------------------------------
+
+
+def run():
+    import uvicorn
+
+    uvicorn.run("rag_pipeline.api:app", host="0.0.0.0", port=8000, reload=True)
+
+
+if __name__ == "__main__":
+    run()

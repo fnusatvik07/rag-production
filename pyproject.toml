@@ -1,0 +1,30 @@
+[project]
+name = "rag-pipeline"
+version = "0.1.0"
+description = "Basic modular RAG pipeline with OpenAI + Milvus Cloud"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "openai>=1.40.0",
+  "pymilvus>=2.4.5",
+  "pypdf>=4.3.1",
+  "python-dotenv>=1.0.1",
+  "tiktoken>=0.7.0",
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.30.0",
+  "python-multipart>=0.0.9",
+]
+
+[project.scripts]
+rag = "rag_pipeline.cli:main"
+rag-api = "rag_pipeline.api:run"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
