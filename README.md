@@ -1,34 +1,53 @@
-# DocuMind — RAG Application
+# DocuMind - RAG to Production
 
-A full-stack Retrieval-Augmented Generation app. Upload documents, ask questions in natural language, and get cited answers grounded in your data.
+A full-stack Retrieval-Augmented Generation application taken from prototype to production-ready through 16 incremental branches. Each branch adds one production concern - config validation, logging, testing, Docker, CI/CD, auth, security, monitoring, cloud deployment, and more.
 
 **Stack:** FastAPI + React 19 + TypeScript + OpenAI + Milvus/Zilliz Cloud
 
 ---
 
-## Architecture
+## Branch Progression
 
-> Diagrams are also available as editable `.excalidraw` files in [`docs/diagrams/`](docs/diagrams/). Open at [excalidraw.com](https://excalidraw.com) or use the VS Code Excalidraw extension. Regenerate with `python3 docs/generate_diagrams.py && python3 docs/export_svg.py`.
+The repo is organized as 16 branches, each building on the previous one. Start from `00-prototype` (raw working app) and follow the `BRANCH_GUIDE.md` on each branch to see what was added and how to test it. `PRODUCTION_CHECKLIST.md` tracks cumulative progress.
 
-### System Architecture
+### DEV (Branches 00-05)
 
-![System Architecture](docs/diagrams/system_architecture.svg)
+| Branch | What It Adds |
+|--------|-------------|
+| `00-prototype` | Working RAG app with zero production features - the starting point |
+| `01-config-and-structure` | Pydantic-settings config, Environment enum, custom exceptions, API versioning |
+| `02-logging-and-error-handling` | Structured JSON logging (structlog), request ID tracing, global error handlers |
+| `03-testing` | Unit + integration + security tests, RAG evaluation suite |
+| `04-pre-commit-hooks` | black, ruff, mypy, bandit, detect-secrets |
+| `05-makefile` | One-command workflows: `make dev`, `make test`, `make ci` |
 
-### RAG Pipeline — Ingest & Query
+### QA (Branches 06-10)
 
-![RAG Pipeline](docs/diagrams/rag_pipeline.svg)
+| Branch | What It Adds |
+|--------|-------------|
+| `06-docker` | Multi-stage Dockerfile, docker-compose, .dockerignore |
+| `07-ci-cd` | GitHub Actions CI pipeline (quality + tests + build) |
+| `08-auth` | API key auth, JWT tokens, role-based access control |
+| `09-security-and-guardrails` | Prompt injection protection, rate limiting, PII detection |
+| `10-load-testing` | Locust + k6 load tests, latency benchmarks |
 
-### Data Flow — Upload to Answer
+### STAGING (Branches 11-13)
 
-![Data Flow](docs/diagrams/data_flow.svg)
+| Branch | What It Adds |
+|--------|-------------|
+| `11-observability` | Prometheus metrics, LLM cost tracking, /metrics endpoint |
+| `12-monitoring` | LangSmith tracing - full trace trees for every LLM call |
+| `13-secrets-management` | Pluggable secrets backend (env, file, Vault) |
 
-### Tech Stack
+### PROD (Branches 14-16)
 
-![Tech Stack](docs/diagrams/tech_stack.svg)
+| Branch | What It Adds |
+|--------|-------------|
+| `14-cloud-deployment` | Terraform IaC, multi-cloud deploy scripts, container registry |
+| `15-llm-fallback-and-retry` | Multi-provider fallback (OpenAI -> Anthropic -> local), circuit breaker |
+| `16-production-hardening` | SSE streaming, semantic query caching, async ingestion queue |
 
-### Production Roadmap — 16 Branches
-
-![Production Roadmap](docs/diagrams/production_roadmap.svg)
+`main` contains all 16 branches merged - the final production-ready state.
 
 ---
 
@@ -37,6 +56,7 @@ A full-stack Retrieval-Augmented Generation app. Upload documents, ask questions
 ### Prerequisites
 
 - Python 3.11+
+- [uv](https://docs.astral.sh/uv/) (Python package manager)
 - Node.js 18+
 - An [OpenAI API key](https://platform.openai.com/api-keys)
 - A [Zilliz Cloud](https://cloud.zilliz.com/) cluster (free tier works)
@@ -44,18 +64,9 @@ A full-stack Retrieval-Augmented Generation app. Upload documents, ask questions
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/your-org/rag-prod.git
-cd rag-prod
-
-# Backend
-python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e .
-
-# Frontend
-cd frontend
-npm install
-cd ..
+git clone https://github.com/fnusatvik07/rag-production.git
+cd rag-production
+uv sync
 ```
 
 ### 2. Configure environment
@@ -67,177 +78,84 @@ cp .env.example .env
 Edit `.env` with your keys:
 
 ```env
-# === Required ===
 OPENAI_API_KEY=sk-your-openai-api-key-here
 MILVUS_URI=https://your-cluster.serverless.cloud.zilliz.com
 MILVUS_TOKEN=your-zilliz-api-token-here
-
-# === Optional (defaults shown) ===
-# OPENAI_EMBED_MODEL=text-embedding-ada-002
-# OPENAI_CHAT_MODEL=gpt-4o-mini
-# MILVUS_DATABASE=default
-# MILVUS_COLLECTION=rag_chunks
-# CHUNK_SIZE_TOKENS=500
-# CHUNK_OVERLAP_TOKENS=80
-# TOP_K=5
 ```
-
-**Where to get these values:**
 
 | Variable | Where to find it |
 |----------|-----------------|
-| `OPENAI_API_KEY` | [OpenAI dashboard](https://platform.openai.com/api-keys) → Create new secret key |
-| `MILVUS_URI` | Zilliz Cloud → Your cluster → Connect → Public Endpoint (starts with `https://`) |
-| `MILVUS_TOKEN` | Zilliz Cloud → Your cluster → Connect → API Key (the full token string) |
+| `OPENAI_API_KEY` | [OpenAI dashboard](https://platform.openai.com/api-keys) - Create new secret key |
+| `MILVUS_URI` | Zilliz Cloud - Your cluster - Connect - Public Endpoint |
+| `MILVUS_TOKEN` | Zilliz Cloud - Your cluster - Connect - API Key |
 
 ### 3. Run the app
 
-Open **two terminals** from the project root:
-
 ```bash
-# Terminal 1 — Backend API (port 8000)
-source .venv/bin/activate
-uvicorn rag_pipeline.api:app --host 0.0.0.0 --port 8000 --reload
-```
+# Terminal 1 - Backend (port 8000)
+uv run uvicorn rag_pipeline.api:app --host 0.0.0.0 --port 8000 --reload
 
-```bash
-# Terminal 2 — Frontend dev server (port 5173)
+# Terminal 2 - Frontend (port 5173)
 cd frontend
+npm install
 npm run dev
 ```
 
-Open **http://localhost:5173** in your browser.
-
-> **Note:** The frontend proxies `/api/*` requests to the backend. If port 8000 is occupied, start the backend on another port and update `frontend/vite.config.ts` → `server.proxy["/api"].target` accordingly.
+Open http://localhost:5173
 
 ---
 
-## Usage
+## How to Use This Repo
 
-1. **Landing page** — Click "Get Started" or "Launch App" to enter the application
-2. **Documents** — Go to Documents tab → drag-and-drop PDFs, TXT, or MD files to upload
-3. **Chat** — Go to Chat tab → ask questions about your documents in natural language
-4. **Scoped chat** — Select specific documents in the sidebar to limit queries to those docs
-5. **Source citations** — Every answer includes expandable source cards with page numbers and match scores
-6. **PDF preview** — Click a source citation to view the referenced PDF page in the side panel
-7. **Smart suggestions** — AI-generated question chips appear on empty chat
-8. **Document insights** — Click "View Insights" on any document card for AI summary + key topics
-9. **Export** — Export any conversation as Markdown
-10. **Dark/Light mode** — Toggle in the sidebar footer
+### Walk through branch by branch
 
----
+```bash
+# Start from the prototype
+git checkout 00-prototype
+cat BRANCH_GUIDE.md     # What's on this branch, how to test it
+cat PRODUCTION_CHECKLIST.md  # What's done, what's pending
 
-## Project Structure
-
-```
-rag-prod/
-├── .env.example                     # Template — copy to .env
-├── pyproject.toml                   # Python dependencies & package config
-├── main.py                          # CLI entry point
-│
-├── src/rag_pipeline/                # Backend (Python)
-│   ├── config.py                    # Settings from .env
-│   ├── models.py                    # Data models (Chunk, Answer, etc.)
-│   ├── pipeline.py                  # Orchestrator
-│   ├── cli.py                       # CLI: ingest, ask, health
-│   ├── api.py                       # FastAPI REST API
-│   ├── ingestion/
-│   │   ├── document_loader.py       # PDF / TXT / MD text extraction
-│   │   └── chunker.py              # Token-based chunking (tiktoken)
-│   ├── embedding/
-│   │   └── openai_embedder.py       # OpenAI ada-002 embeddings
-│   ├── vectorstore/
-│   │   └── milvus_store.py          # Milvus/Zilliz vector operations
-│   ├── retrieval/
-│   │   └── retriever.py             # Query embedding + similarity search
-│   └── generation/
-│       └── generator.py             # GPT-4o-mini answer generation
-│
-├── frontend/                        # Frontend (React + TypeScript + Vite)
-│   ├── package.json
-│   ├── vite.config.ts               # Dev server + API proxy config
-│   ├── tailwind.config.js           # Tailwind CSS theme
-│   └── src/
-│       ├── App.tsx                  # Root — landing page or main app
-│       ├── api/client.ts            # API client
-│       ├── hooks/                   # useChat, useDocuments, useTheme
-│       ├── types/index.ts           # TypeScript interfaces
-│       └── components/
-│           ├── landing/             # LandingPage
-│           ├── layout/              # Sidebar, Header
-│           ├── chat/                # ChatPanel, MessageBubble, ChatInput, SourceCard, etc.
-│           ├── documents/           # DocumentLibrary, DocumentCard, UploadDropzone
-│           └── common/              # LoadingSpinner, ThemeToggle, EmptyState
-│
-├── docs/                            # Sample documents for CLI ingestion
-└── uploads/                         # Web UI uploads (auto-created, gitignored)
+# Move to the next branch
+git checkout 01-config-and-structure
+cat BRANCH_GUIDE.md     # What changed, Try It steps
 ```
 
+Each `BRANCH_GUIDE.md` contains:
+- **What This Branch Does** - the problem it solves
+- **What Changed** - file-level diff table
+- **Try It** - numbered steps with commands and expected output
+- **Cleanup** - port cleanup before switching branches
+
+Each `PRODUCTION_CHECKLIST.md` shows cumulative progress:
+- Branch 00: 0/51 items checked
+- Branch 08: 28/51 items checked
+- Branch 16/main: 51/51 items checked
+
+### Jump to a specific topic
+
+Want to see just the auth implementation? `git checkout 08-auth`. Want to see how monitoring was added? `git checkout 12-monitoring`. Each branch is self-contained with its own guide.
+
 ---
 
-## How the RAG Pipeline Works
+## Architecture
 
-### Ingest (once per document)
+### RAG Pipeline
 
 ```
 Document (PDF/TXT/MD)
-  → Extract text (page-by-page for PDFs)
-  → Split into ~500 token chunks (80 token overlap)
-  → Generate embeddings (OpenAI ada-002, 1536 dimensions)
-  → Store in Milvus/Zilliz Cloud
-```
+  -> Extract text (page-by-page for PDFs)
+  -> Split into ~500 token chunks (80 token overlap)
+  -> Generate embeddings (OpenAI ada-002, 1536 dimensions)
+  -> Store in Milvus/Zilliz Cloud
 
-### Query (per question)
-
-```
 User question
-  → Generate 1 embedding for the question
-  → Search Milvus for top-5 similar chunks (cosine similarity)
-  → Send question + retrieved chunks to GPT-4o-mini
-  → Return answer with source citations
+  -> Generate 1 embedding for the question
+  -> Search Milvus for top-5 similar chunks (cosine similarity)
+  -> Send question + retrieved chunks to GPT-4o-mini
+  -> Return answer with source citations
 ```
 
-Querying is fast and cheap — it only generates 1 embedding and makes 1 LLM call. Documents are not re-processed.
-
----
-
-## API Endpoints
-
-The backend runs at `http://localhost:8000` by default.
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/api/health` | Health check (config + Milvus connection) |
-| `GET` | `/api/documents` | List all uploaded documents |
-| `POST` | `/api/documents/upload` | Upload and ingest a document (multipart) |
-| `DELETE` | `/api/documents/{id}` | Delete a document |
-| `GET` | `/api/documents/{id}/file` | Download/view a document file |
-| `POST` | `/api/chat` | Ask a question — `{ "question": "...", "doc_ids": [...] }` |
-| `POST` | `/api/suggestions` | Get AI-suggested questions — `{ "doc_ids": [...] }` |
-| `POST` | `/api/documents/{id}/insights` | Get AI summary + key topics for a document |
-
----
-
-## CLI Usage
-
-The CLI works standalone without starting the web servers.
-
-```bash
-source .venv/bin/activate
-
-# Ingest documents from a folder
-python main.py ingest --path docs
-
-# Ask a question
-python main.py ask --question "What were the total revenues?"
-
-# Health check
-python main.py health
-```
-
----
-
-## Tech Stack
+### Tech Stack
 
 | Component | Technology |
 |-----------|-----------|
@@ -245,28 +163,80 @@ python main.py health
 | Embeddings | OpenAI text-embedding-ada-002 (1536 dim) |
 | Vector DB | Milvus / Zilliz Cloud |
 | Backend | FastAPI + Uvicorn |
-| Frontend | React 19 + TypeScript + Vite |
-| Styling | Tailwind CSS |
-| Chunking | tiktoken (500 tokens, 80 overlap) |
-| PDF parsing | pypdf |
+| Frontend | React 19 + TypeScript + Vite + Tailwind CSS |
+| Testing | pytest + locust + k6 |
+| CI/CD | GitHub Actions |
+| IaC | Terraform |
+| Monitoring | Prometheus + LangSmith |
 
 ---
 
-## Troubleshooting
+## API Endpoints
 
-**Port 8000 already in use?**
-Start the backend on a different port and update the Vite proxy:
-```bash
-uvicorn rag_pipeline.api:app --host 0.0.0.0 --port 9090 --reload
-```
-Then in `frontend/vite.config.ts`, change the proxy target to `http://localhost:9090`.
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/health` | Health check |
+| `GET` | `/api/v1/documents` | List uploaded documents |
+| `POST` | `/api/v1/documents/upload` | Upload and ingest a document |
+| `DELETE` | `/api/v1/documents/{id}` | Delete a document |
+| `POST` | `/api/v1/chat` | Ask a question |
+| `POST` | `/api/v1/chat/stream` | Ask a question (SSE streaming) |
+| `POST` | `/api/v1/suggestions` | Get AI-suggested questions |
+| `POST` | `/api/v1/documents/{id}/insights` | AI summary + key topics |
+| `GET` | `/api/v1/cache/stats` | Semantic cache statistics |
+| `POST` | `/api/v1/cache/clear` | Clear the semantic cache |
+| `GET` | `/api/v1/ingestion/jobs` | Async ingestion job status |
+| `GET` | `/metrics` | Prometheus metrics |
 
-**Backend says "Missing MILVUS_URI" or "Missing MILVUS_TOKEN"?**
-Check your `.env` file has no extra spaces, quotes, or comments on the same line as values. Format must be:
+---
+
+## Project Structure
+
 ```
-MILVUS_URI=https://your-cluster.serverless.cloud.zilliz.com
-MILVUS_TOKEN=your-token-here
+rag-production/
+├── src/rag_pipeline/           # Backend
+│   ├── config.py               # Pydantic-settings config + Environment enum
+│   ├── api.py                  # FastAPI routes (/api/v1/)
+│   ├── pipeline.py             # RAG orchestrator
+│   ├── middleware.py            # Request ID tracing
+│   ├── logging_config.py       # Structured logging (dev: pretty, prod: JSON)
+│   ├── exceptions.py           # Custom exception hierarchy
+│   ├── auth.py                 # API key + JWT authentication
+│   ├── guardrails.py           # Prompt injection + PII detection
+│   ├── metrics.py              # Prometheus metrics
+│   ├── tracing.py              # LangSmith integration
+│   ├── secrets.py              # Pluggable secrets backend
+│   ├── streaming.py            # SSE streaming
+│   ├── cache.py                # Semantic query cache
+│   ├── queue.py                # Async ingestion queue
+│   ├── llm/                    # Multi-provider LLM with fallback
+│   ├── ingestion/              # Document loading + chunking
+│   ├── embedding/              # OpenAI embeddings
+│   ├── retrieval/              # Vector similarity search
+│   ├── vectorstore/            # Milvus operations
+│   └── generation/             # Answer generation
+├── frontend/                   # React 19 + TypeScript + Vite
+├── tests/
+│   ├── unit/                   # Unit tests
+│   ├── integration/            # Integration tests
+│   ├── e2e/                    # End-to-end tests
+│   ├── evals/                  # RAG evaluation suite
+│   └── load/                   # Locust + k6 load tests
+├── infra/
+│   ├── azure/                  # Azure App Service (DEV deploy)
+│   ├── gcp/                    # GCP Cloud Run (QA deploy)
+│   ├── aws/                    # AWS ECS Fargate (STAGING deploy)
+│   └── terraform/              # AWS ECS Fargate (PROD deploy)
+├── .github/workflows/          # CI/CD pipelines
+├── Makefile                    # One-command workflows
+├── Dockerfile                  # Multi-stage production build
+├── docker-compose.yml          # Local dev with Milvus
+├── BRANCH_GUIDE.md             # Per-branch: what changed, how to test
+└── PRODUCTION_CHECKLIST.md     # Per-branch: cumulative progress tracker
 ```
 
-**Frontend can't reach the backend?**
-Make sure the backend is running and the proxy target port in `vite.config.ts` matches.
+---
+
+## License
+
+MIT
